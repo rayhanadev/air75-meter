@@ -1,48 +1,81 @@
 # Releasing Air75 Meter
 
-[macOS CI](../.github/workflows/ci.yml) runs the offline tests and builds an ad hoc signed Apple silicon app on pushes to `main` and on pull requests. It uses no Apple credentials and opens no audio devices or keyboards. To run the same checks on an Apple silicon Mac with Xcode installed, use a fresh output path.
+Use the local workflow if you can sign in to Xcode on a Mac. You can build and verify a release candidate before creating a Git tag, and keep Apple credentials off GitHub. The optional [GitHub workflow](../.github/workflows/release.yml) requires a team App Store Connect API key.
+
+## Prepare the release commit
+
+Update `CFBundleShortVersionString` and increment `CFBundleVersion` in [app/Info.plist](../app/Info.plist). Keep the bundle ID stable. Merge the reviewed changes and wait for [macOS CI](../.github/workflows/ci.yml). CI tests synthetic audio and produces an ad hoc signed Apple silicon build. Distribution requires a Developer ID signature and [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+
+The examples use version `1.2.1`. Run the commands from the root of a clean checkout of the release commit. Record its SHA and substitute your version throughout.
 
 ```sh
-bash scripts/check-build.sh "$(mktemp -d)/Air75 Meter.app"
+git status --short
+git rev-parse HEAD
 ```
 
-[Prepare signed draft](../.github/workflows/release.yml) is a separate manual workflow. It produces a notarized app ZIP, a source ZIP from the same commit, and `SHA256SUMS`. It stops at a draft GitHub release. A green CI result alone says nothing about notarization. The app ZIP contains no firmware or USB updater.
+The first command should print nothing. To repeat the CI checks on an Apple silicon Mac with full Xcode installed, run `bash scripts/check-build.sh "$(mktemp -d)/Air75 Meter.app"`.
 
-## One-time setup
+## Sign and notarize on a Mac
 
-1. Use an Apple Developer Program team with a valid **Developer ID Application** certificate and its matching private key. Export the identity as a password-protected PKCS#12 file. An Apple Development certificate supports local testing only. See [Apple’s distribution requirements](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
-2. Create a team App Store Connect API key authorized for notarization. Keep its private `.p8` file, key ID and issuer ID together in secure storage. This workflow expects a team key because it passes an issuer ID.
-3. Protect the default branch and release tags. In **Settings → Environments**, create a GitHub environment named `release`. Restrict deployments to the default branch and select trusted release reviewers. Enable independent review if a second maintainer is available. [GitHub's environment protections](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) vary by plan and repository visibility. Keep signing credentials out of repository-wide secrets.
-4. Add the settings below to that environment. Encode each file as single-line Base64 on a trusted machine. Base64 carries the original key material. Never paste those values into logs, issues or commits.
+1. Sign in under **Xcode → Settings → Accounts**. Select the Apple Developer Program team that will distribute the app. Check that the account has permission to use its [cloud-managed Developer ID certificate](https://developer.apple.com/help/account/certificates/cloud-managed-certificates/). The [Xcode archive export](https://developer.apple.com/videos/play/wwdc2021/10204/) handles the signing key.
+2. Save notarization credentials in Keychain once. The example profile name `air75-notary` is local to this Mac. Enter the Apple Account, team ID and an app-specific password at the interactive prompts. Keep the password out of command arguments and shell history.
 
-| Name | Environment setting | Value |
-| --- | --- | --- |
-| `APPLE_TEAM_ID` | Variable | Apple Developer team ID for the signing identity |
-| `DEVELOPER_ID_P12_BASE64` | Secret | Base64 of the exported `.p12` file |
-| `DEVELOPER_ID_PASSWORD` | Secret | Password used for that export |
-| `APPLE_API_KEY_BASE64` | Secret | Base64 of the complete `.p8` file |
-| `APPLE_API_KEY_ID` | Secret | App Store Connect key ID |
-| `APPLE_API_ISSUER_ID` | Secret | Team API issuer UUID |
+```sh
+xcrun notarytool store-credentials air75-notary
+```
 
-The [signing script](../scripts/sign-release.sh) imports the identity into a temporary keychain on a GitHub-hosted Mac. It checks the team, enables the hardened runtime with [audio input](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.device.audio-input), requests a secure timestamp and submits the app to Apple. Only an accepted ticket proceeds to stapling and Gatekeeper assessment. The job removes its temporary keychain and credentials on exit. Only the separate draft job has write access to repository contents.
+3. Replace `YOURTEAMID` with the same team ID and choose a fresh output directory. The script uses the signed-in Xcode account for Developer ID export and the named Keychain profile for notarization. No Git tag is required yet.
 
-## Prepare a version
+```sh
+APPLE_TEAM_ID=YOURTEAMID NOTARY_PROFILE=air75-notary bash scripts/release-local.sh "$PWD/build/release-1.2.1"
+```
 
-1. Update both version fields in [app/Info.plist](../app/Info.plist). Increment `CFBundleVersion` and set `CFBundleShortVersionString` to the intended version. Keep the bundle ID stable.
-2. Merge the reviewed change and wait for CI. Tag that exact default-branch commit with the short version prefixed by `v`, for example `v1.2.1`. Push the tag before running the workflow. A tag push alone does not run signing.
-3. As a repository administrator, choose **Actions → Prepare signed draft → Run workflow** on the default branch. The tag must still resolve to the selected commit. Review the requested deployment before approving it.
-4. Download the three draft assets into the same folder. Verify them on a Mac. Substitute the actual tag in the example.
+If notarization fails, use the submission ID and the same Keychain profile to inspect the result with `xcrun notarytool log SUBMISSION_ID --keychain-profile air75-notary`. Fix the issue before creating a draft. Use a new output directory for each attempt.
+
+## Verify the archives
+
+Run these checks against the final app ZIP, source ZIP and `SHA256SUMS` together. For a hosted build, download all three draft assets into one folder and set `assets` to its path. Secure timestamps and stapled tickets can differ between builds, so distribute the exact archives you verify.
 
 ```sh
 tag=v1.2.1
-shasum -a 256 --check SHA256SUMS
+assets="$PWD/build/release-1.2.1"
+(cd "$assets" && shasum -a 256 --check SHA256SUMS)
 dest=$(mktemp -d)
-ditto -x -k "Air75-Meter-$tag-arm64.zip" "$dest"
+ditto -x -k "$assets/Air75-Meter-$tag-arm64.zip" "$dest"
 codesign --verify --deep --strict --verbose=2 "$dest/Air75 Meter.app"
 xcrun stapler validate "$dest/Air75 Meter.app"
 spctl --assess --type execute --verbose=2 "$dest/Air75 Meter.app"
 ```
 
-5. Test a clean install with the supported patched keyboard. Check Bluetooth reconnect, stereo peaks, mute, optional microphone switching, startup at login and Quit. Review the source archive, license notices and release notes. State the compatible firmware explicitly. Publish the draft manually when ready.
+Confirm that all checks pass and Gatekeeper accepts the app. Test a clean install with the supported patched keyboard. Check Bluetooth reconnection, stereo peaks, mute, optional microphone switching, startup at login and Quit.
 
-The source archive identifies the build inputs. Secure timestamps and notarization tickets make separately signed ZIPs differ. If notarization fails, check the submission ID with `xcrun notarytool log` using an authorized profile. If a draft already exists, review it before retrying. The workflow does not replace existing releases.
+## Create a draft from local assets
+
+Create and push a tag for the exact commit recorded before export. Use `v` followed by the short version, such as `v1.2.1`. If that tag already exists, verify the commit before proceeding. If the source changes, rebuild and verify the new candidate.
+
+With the tag on GitHub and the GitHub CLI authenticated, use the same `tag` and `assets` variables as above.
+
+```sh
+gh release create "$tag" --verify-tag --draft --title "Air75 Meter $tag" --generate-notes \
+  "$assets/Air75-Meter-$tag-arm64.zip" "$assets/Air75-Meter-$tag-source.zip" "$assets/SHA256SUMS"
+```
+
+Review the source archive, license notices and release notes, including the [compatible keyboard firmware](HARDWARE.md). Publish the draft manually when ready.
+
+## Optional GitHub-hosted signing
+
+Use this path instead of the local export and upload when the team has authorized a dedicated App Store Connect API key for cloud-managed Developer ID signing and notarization. Xcode and `notarytool` authenticate with the same team key.
+
+1. Protect the default branch and release tags. In **Settings → Environments**, create `release`, restrict deployments to the default branch and select trusted reviewers. [GitHub environment protections](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) depend on the plan and repository visibility. If the needed controls are unavailable, use the local workflow.
+2. Configure the following values in that environment. Treat the Base64 value as private key material. Keep it out of repository files, logs and issues.
+
+| Name | Environment setting | Value |
+| --- | --- | --- |
+| `APPLE_TEAM_ID` | Variable | Apple Developer team ID |
+| `APPLE_API_KEY_BASE64` | Secret | Single-line Base64 of the complete team API key file (`.p8`) |
+| `APPLE_API_KEY_ID` | Secret | App Store Connect key ID |
+| `APPLE_API_ISSUER_ID` | Secret | App Store Connect team issuer UUID |
+
+3. Tag the reviewed default-branch commit and push the tag **before** starting the workflow. A tag push alone does not run signing. The version tag must point at the selected commit.
+4. As a repository administrator, choose **Actions → Prepare signed draft → Run workflow** on the default branch. Review the requested deployment before approving it.
+5. Verify the draft assets using the checks above and review the release notes. Only the draft job has write access to repository contents. Publication is manual.

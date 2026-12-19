@@ -7,6 +7,7 @@ app="${1:?Pass an absolute output path ending in .app}"
 xcodebuild -version
 xcrun swiftc --version
 bash -n scripts/sign-release.sh
+bash -n scripts/release-local.sh
 plutil -lint app/Info.plist scripts/release.entitlements
 bash test.sh
 AIR75_SIGN_IDENTITY=- bash app/build.sh "$app"
@@ -21,3 +22,15 @@ bundle=$(plutil -extract CFBundleIdentifier raw app/Info.plist)
 [[ -x "$app/Contents/MacOS/$exe" ]]
 xcrun lipo "$app/Contents/MacOS/$exe" -verify_arch arm64
 codesign --verify --deep --strict --verbose=2 "$app"
+
+# Exercise the Xcode staging path without any credentials or network requests.
+stage=$(mktemp -d)
+trap '/usr/bin/find "$stage" -depth -delete' EXIT
+python3 scripts/make-archive.py "$app" "$stage" TESTTEAM00
+archive="$stage/Air75Meter.xcarchive"
+[[ "$(plutil -extract method raw "$stage/ExportOptions.plist")" == developer-id ]]
+[[ "$(plutil -extract ApplicationProperties.CFBundleIdentifier raw "$archive/Info.plist")" == "$bundle" ]]
+staged="$archive/Products/$(plutil -extract ApplicationProperties.ApplicationPath raw "$archive/Info.plist")"
+audio=$(codesign --display --entitlements - --xml "$staged" 2>/dev/null |
+    plutil -extract 'com\.apple\.security\.device\.audio-input' raw -)
+[[ "$audio" == true ]]

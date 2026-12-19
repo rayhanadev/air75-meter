@@ -43,7 +43,7 @@ Start with the [hardware guide](docs/HARDWARE.md). See the [Bluetooth protocol a
 
 ## Development
 
-The [release guide](docs/RELEASING.md) describes the Apple silicon CI checks, local builds and the manual Developer ID signing workflow. Builds on pushes and pull requests use ad hoc signing and synthetic audio. Only the release workflow can request notarization and prepare a draft.
+[macOS CI](.github/workflows/ci.yml) runs offline tests and creates an ad hoc build on pushes to `main` and pull requests. To distribute the app, use [the release guide](docs/RELEASING.md). A maintainer can export a Developer ID build from a Mac signed in to Xcode, notarize it with a Keychain profile, and attach the verified archives to a draft release. The optional GitHub Actions workflow uses a team App Store Connect API key for the same process.
 
 ## Credits
 
