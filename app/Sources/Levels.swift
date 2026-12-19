@@ -93,6 +93,18 @@ struct MusicRange {
     }
 }
 
+// Use the same rise for an unmute and a return from the microphone. Start
+// partway into the curve so the first 42 ms frame can light an LED.
+private func arrivalProgress(_ elapsed: Double) -> Double {
+    (elapsed + 0.035) / 0.210
+}
+
+private func blend(_ a: Int, _ b: Int, _ progress: Double) -> Int {
+    let x = min(1, max(0, progress))
+    let ease = x * x * (3 - 2 * x)
+    return Int((Double(a) + Double(b - a) * ease).rounded())
+}
+
 struct Envelope {
     private var db = -100.0
     private static let thresholds: [Double] = [-70,-59,-50,-42,-35,-29,-23,-18,-13,-8]
@@ -102,22 +114,30 @@ struct Envelope {
 
     // Fade the display independently of capture. The audio tap can still be
     // loud while the device is muted, so never feed those samples into the tail.
-    struct MuteRelease {
-        private var start: (time: Double, db: Double)?
+    enum MuteFade {
+        case live
+        case muted(since: Double, db: Double)
+        case returning(since: Double, from: Int)
 
-        mutating func level(_ live: Int, muted: Bool, previous: Int, at now: Double) -> Int {
-            guard muted else { start = nil; return live }
-            if start == nil && previous > 0 {
-                // Start in the middle of the last visible LED's dB band. It may
-                // be below the envelope during a mic handoff or after device gain.
-                let lower = thresholds[previous - 1]
+        // Only override the source handoff while this channel is fading.
+        mutating func level(_ target: Int, muted: Bool, previous: Int, at now: Double) -> Int? {
+            if muted {
+                if case let .muted(start, db) = self {
+                    // At 144 dB/s a full bar takes 458 ms.
+                    return height(at: db - 144 * max(0, now - start))
+                }
+                // Remember even a silent mute. Otherwise the next loud frame
+                // would skip the rise. Start lit bars at the midpoint of the band.
+                let lower = previous > 0 ? thresholds[previous - 1] : -.infinity
                 let upper = previous < thresholds.count ? thresholds[previous] : 0
-                start = (now, (lower + upper) / 2)
+                self = .muted(since: now, db: (lower + upper) / 2)
+                return previous
             }
-            guard let start else { return 0 }
-            // At 144 dB/s a full bar takes 458 ms. Wider bands near silence
-            // naturally hold their light a little longer.
-            return height(at: start.db - 144 * max(0, now - start.time))
+            if case .muted = self { self = .returning(since: now, from: previous) }
+            guard case let .returning(start, from) = self else { return nil }
+            let progress = arrivalProgress(now - start)
+            if progress >= 1 { self = .live }
+            return blend(from, target, progress)
         }
     }
 
@@ -136,7 +156,7 @@ struct Envelope {
 // Both the preview and the keyboard use this last displayed frame.
 struct SourceHandoff {
     private(set) var visible: StereoLevels?
-    private var leftRelease = Envelope.MuteRelease(), rightRelease = Envelope.MuteRelease()
+    private var leftFade = Envelope.MuteFade.live, rightFade = Envelope.MuteFade.live
     private var origin = StereoLevels()
     private var targetMic = false
     private var start = 0.0
@@ -147,12 +167,17 @@ struct SourceHandoff {
     mutating func frame(_ target: StereoLevels, at now: Double, enabled: Bool,
                         muted: (left: Bool, right: Bool) = (false, false)) -> StereoLevels {
         var result = transition(target, at: now, enabled: enabled)
-        let music = !target.microphone && !result.microphone
-        let prior = visible?.microphone == false ? visible : nil
-        result.left = leftRelease.level(result.left, muted: music && muted.left,
-                                        previous: prior?.left ?? 0, at: now)
-        result.right = rightRelease.level(result.right, muted: music && muted.right,
-                                          previous: prior?.right ?? 0, at: now)
+        if target.microphone || result.microphone {
+            leftFade = .live
+            rightFade = .live
+        } else {
+            let prior = visible?.microphone == false ? visible : nil
+            // Aim at live playback directly so overlapping fades never compound.
+            result.left = leftFade.level(target.left, muted: muted.left,
+                                         previous: prior?.left ?? 0, at: now) ?? result.left
+            result.right = rightFade.level(target.right, muted: muted.right,
+                                           previous: prior?.right ?? 0, at: now) ?? result.right
+        }
         visible = result
         return result
     }
@@ -174,11 +199,6 @@ struct SourceHandoff {
         }
         guard moving else { return target }
         let t = max(0,now - start)
-        func blend(_ a: Int, _ b: Int, _ p: Double) -> Int {
-            let x = min(1,max(0,p))
-            let ease = x * x * (3 - 2 * x)
-            return Int((Double(a) + Double(b-a) * ease).rounded())
-        }
         var result = target
         if t + 0.002 < leaving {
             result = origin
@@ -188,7 +208,7 @@ struct SourceHandoff {
             let from = origin.microphone == targetMic ? origin : StereoLevels()
             let began = arrival ?? now
             arrival = began
-            let progress = (now - began + 0.035) / 0.210
+            let progress = arrivalProgress(now - began)
             result.left = blend(from.left,target.left,progress)
             result.right = blend(from.right,target.right,progress)
             if progress >= 1 { moving = false }

@@ -26,7 +26,7 @@ The test suite uses synthetic audio and simulated USB replies. Cargo fetches pin
 
 Playback uses a short, frequency-weighted RMS measurement and the selected output’s reported gain and mute state. Automatic range learns loud sections over several seconds. Turn it off for a fixed scale. Click a dB value to restore zero trim. A hardware volume knob outside macOS can change what you hear without moving the bars.
 
-Muting playback or setting volume to zero stops the audio response immediately. Each bar falls from its current height to zero in under half a second. Unmuting cancels the fade and resumes live levels.
+Muting playback or setting volume to zero stops the audio response immediately. Each bar falls from its current height to zero in under half a second. Unmute or raise the volume from zero and the bars ease back to live levels in about 0.2 seconds, just as they do when the microphone turns off. If you unmute early, each bar starts from its current height.
 
 Follow microphone watches whether another process is using the default physical input. If enabled, it reads input levels during that session. An app’s internal mute button can leave its input open. Disable Follow microphone to keep stereo playback on screen.
 

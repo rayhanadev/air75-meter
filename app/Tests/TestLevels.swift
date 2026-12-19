@@ -38,13 +38,16 @@ struct TestLevels {
         let one = display.frame(StereoLevels(left: 0, right: 4), at: 1.14,
                                 enabled: false, muted: (true, false))
         precondition((1..<10).contains(one.left) && one.right == 4)
-        // Unmute, then mute again while playing much more quietly.
-        let quiet = StereoLevels(left: 2, right: 3)
-        precondition(display.frame(quiet, at: 1.15, enabled: false) == quiet)
-        precondition(display.frame(silence, at: 1.16, enabled: false, muted: both) == quiet)
-        precondition(display.frame(silence, at: 1.4, enabled: false, muted: both) == silence)
+        // Reverse from the visible height twice. The unmuted right channel stays live.
+        let rising = display.frame(music, at: 1.15, enabled: false)
+        precondition(abs(rising.left - one.left) <= 1 && rising.right == music.right)
+        let halfway = display.frame(music, at: 1.22, enabled: false)
+        precondition(halfway.left > one.left && halfway.left < music.left)
+        precondition(display.frame(silence, at: 1.23, enabled: false, muted: both) == halfway)
+        precondition(display.frame(silence, at: 1.75, enabled: false, muted: both) == silence)
 
-        _ = display.frame(music, at: 2, enabled: true)
+        display.reset()
+        precondition(display.frame(music, at: 2, enabled: true) == music)
         _ = display.frame(silence, at: 2.1, enabled: true, muted: both)
         let tail = display.frame(silence, at: 2.25, enabled: true, muted: both)
         precondition(display.frame(mic, at: 2.26, enabled: true) == tail)
@@ -56,11 +59,48 @@ struct TestLevels {
         precondition(display.frame(silence, at: 3.26, enabled: true, muted: both) == arriving)
         display.reset()
         precondition(display.frame(silence, at: 3.3, enabled: true, muted: both) == silence)
+        // A muted launch has no previous release, but unmute should still fade in.
+        let first = display.frame(music, at: 3.5, enabled: true)
+        precondition(first.left == 1 && first.right == 1)
+        precondition(display.frame(mic, at: 3.54, enabled: false) == mic)
         print("PASS mute release at all 121 heights, partial mute, rapid unmute, mic handoff and reset")
+    }
+
+    static func testUnmute() {
+        let music = StereoLevels(left: 10, right: 6)
+        let mic = StereoLevels(left: 8, right: 8, microphone: true)
+        let zero = OutputLevel(mute: false, scalar: 0, decibels: -63.5, maximum: 0)
+        var display = SourceHandoff(), fromMic = SourceHandoff()
+        _ = display.frame(music, at: 0, enabled: true)
+        for t in [0.1, 0.7] {
+            _ = display.frame(StereoLevels(), at: t, enabled: true, muted: (true, zero.muted))
+        }
+        _ = fromMic.frame(mic, at: 0, enabled: true)
+        _ = fromMic.frame(music, at: 0.79, enabled: true)
+        // Unmuting during a return to silent playback should apply the rise once.
+        var overlap = SourceHandoff()
+        _ = overlap.frame(mic, at: 0, enabled: true)
+        for t in [0.75, 0.96] {
+            _ = overlap.frame(StereoLevels(), at: t, enabled: true, muted: (true, true))
+        }
+        // All three rises start at t=1. Follow the changing song throughout.
+        var trace = [Int]()
+        for tick in 0...5 {
+            let t = 1 + Double(tick) * 0.042
+            let target = StereoLevels(left: 10, right: tick.isMultiple(of: 2) ? 6 : 2)
+            let frame = display.frame(target, at: t, enabled: true)
+            precondition(frame == fromMic.frame(target, at: t, enabled: true))
+            precondition(frame == overlap.frame(target, at: t, enabled: true))
+            trace.append(frame.left)
+        }
+        precondition(trace == [1, 3, 6, 9, 10, 10])
+        precondition(display.frame(music, at: 1.25, enabled: true) == music)
+        print("PASS unmute and zero-volume return match microphone exit at 42 ms intervals", trace)
     }
 
     static func main() {
         testMuteRelease()
+        testUnmute()
         for theme in 0..<10 {
             let bytes = StereoLevels.selectTheme(theme)
             precondition(bytes == [0xfd, StereoLevels.pack(41 + theme)])
