@@ -102,7 +102,7 @@ fn write_and_verify_cover_each_byte_once() {
     extern "C" fn report(phase: i32, done: i32, total: i32) {
         EVENTS.lock().unwrap().push((phase, done, total));
     }
-    for (length, blocks, last) in [(STOCK_LEN, 6488, 20), (PATCHED_LEN, 6507, 12)] {
+    for (length, blocks, last) in [(STOCK_LEN, 6488, 20), (PATCHED_LEN, 6510, 4)] {
         let img: Vec<u8> = (0..length).map(|i| i as u8).collect();
         check_frames(&img).unwrap();
         for (cmd, phase) in [(0x80, 3), (0x82, 4)] {

@@ -1,6 +1,6 @@
 # Air75 Meter
 
-Air75 Meter turns the two tiny lights beside the function keys on a **NuPhy Air75 V3** into live audio meters. It runs in your Mac’s menu bar and controls the lights over Bluetooth after a one-time firmware patch.
+Air75 Meter turns the two sidelights on a **NuPhy Air75 V3** into live audio meters. The Mac menu bar app follows your keyboard automatically when you switch between wired USB and Bluetooth.
 
 [Download for Mac](https://github.com/rayhanadev/air75-meter/releases/latest) · [Setup and recovery](docs/HARDWARE.md) · [Build from source](app/README.md)
 
@@ -14,16 +14,16 @@ Air75 Meter turns the two tiny lights beside the function keys on a **NuPhy Air7
 
 ## Getting started
 
-**Already installed the Meter + themes patch?** Quit the app and replace it in Applications. You can skip the USB setup.
-
-You need an **Air75 V3 with an ANSI layout and firmware 2.0.2.8**, an Apple silicon Mac running macOS 14.2 or later, and a USB data cable for setup.
+You need an **Air75 V3 with an ANSI layout and firmware 2.0.2.8**, an Apple silicon Mac running macOS 14.2 or later, and a USB data cable for the one-time firmware installation.
 
 > [!WARNING]
 > This is an unofficial, experimental firmware patch. Installing it on the wrong keyboard or interrupting the update can leave the keyboard unusable. Check the model and layout, back up your settings, and read the [hardware guide](docs/HARDWARE.md) before flashing.
 
 1. Download the `arm64.zip` from the [latest release](https://github.com/rayhanadev/air75-meter/releases/latest). Unzip it, move **Air75 Meter** to Applications, and open it.
 2. Connect the keyboard by USB in wired mode. Click the waveform in the menu bar and open **Settings → Firmware**. Follow the [installation steps](docs/HARDWARE.md#install-the-meter) for **Meter + themes**.
-3. Switch to wireless mode and select your paired Bluetooth slot with **Fn + 1**, **Fn + 2**, or **Fn + 3**. Turn off Caps Lock and play a song.
+3. Stay wired or switch to a paired Bluetooth slot with **Fn + 1**, **Fn + 2**, or **Fn + 3**. Turn off Caps Lock and play a song.
+
+The menu bar panel shows the active connection. Caps Lock pauses both meters so the keyboard can show its usual indicator. Turn it off to resume. The 2.4 GHz receiver is currently unsupported.
 
 ## Permissions
 

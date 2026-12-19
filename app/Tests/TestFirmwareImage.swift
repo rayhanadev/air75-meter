@@ -30,13 +30,15 @@ struct TestFirmwareImage {
         // Reuse the checked download to avoid a second request. For local inputs
         // test both operations directly, including the archive path.
         let patched = try await FirmwareImage.load(from: url ?? bin, restore: false)
-        precondition(patched.count == original.count + 1056)
-        precondition(hash(patched) == "8c144ab4ae3ec05ad8a8214c319d00179243b9bb341782666c2dccf77088ddd5")
+        precondition(patched.count == original.count + 1216)
+        precondition(hash(patched) == "4ed004a0f2468bf064327294ac96409dae6a2105e6184f31e1961d7a93c5942d")
         precondition(patched[..<0x116D2] == original[..<0x116D2])
         precondition(patched[0x116D2..<0x116D6].elementsEqual([0xef, 0x70, 0xa4, 0x52]))
         precondition(patched[0x116D6..<0x138EC] == original[0x116D6..<0x138EC])
-        precondition(patched[0x138EC..<0x138F0].elementsEqual([0x6f, 0x50, 0xa4, 0x5b]))
-        precondition(patched[0x138F0..<original.count] == original[0x138F0...])
+        precondition(patched[0x138EC..<0x138F0].elementsEqual([0x6f, 0x50, 0xa4, 0x63]))
+        precondition(patched[0x138F0..<0x1CAB8] == original[0x138F0..<0x1CAB8])
+        precondition(patched[0x1CAB8..<0x1CABC].elementsEqual([0xef, 0xc0, 0x03, 0x43]))
+        precondition(patched[0x1CABC..<original.count] == original[0x1CABC...])
 
         var corrupted = original
         corrupted[0] ^= 1

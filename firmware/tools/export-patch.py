@@ -9,19 +9,19 @@ import base64
 from pathlib import Path
 import textwrap
 
-from check import END, HOOK, assemble
+from check import END, HOOKS, TAIL_SIZE, assemble
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="update FirmwareImage.swift")
+    parser.add_argument(
+        "--write", action="store_true", help="update FirmwareImage.swift"
+    )
     args = parser.parse_args()
 
     # assemble() verifies the overlay hash and asserts that the gap bytes are zero.
     raw = assemble()
-    if len(raw) != END + 1056:
-        raise SystemExit("Unexpected overlay size")
-    patch = raw[HOOK : HOOK + 4] + raw[0x138EC:0x138F0] + raw[END:]
+    patch = b"".join(raw[i : i + 4] for i in HOOKS) + raw[END:]
     encoded = base64.b64encode(patch).decode("ascii")
     lines = "".join(f"    {line}\n" for line in textwrap.wrap(encoded, 80))
 
@@ -34,8 +34,10 @@ def main():
     if args.write:
         path.write_text(expected)
     elif expected != original:
-        raise SystemExit("Embedded patch differs from sidelights.S. Run export-patch.py --write and recheck the image hash.")
-    print("PASS two hooks and 1056-byte tail match the verified assembly")
+        raise SystemExit(
+            "Embedded patch differs from sidelights.S. Run export-patch.py --write and recheck the image hash."
+        )
+    print(f"PASS three hooks and {TAIL_SIZE}-byte tail match the verified assembly")
 
 
 if __name__ == "__main__":

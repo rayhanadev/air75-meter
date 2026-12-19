@@ -122,6 +122,7 @@ final class FirmwareInstaller: ObservableObject {
     @Published private(set) var message = ""
     @Published private(set) var progress = 0.0
     var writing: Bool { state == .writing }
+    private(set) var restoredOriginal = false
 
     private var selection: Selection?
     private var checking: Task<Void, Never>?
@@ -145,6 +146,7 @@ final class FirmwareInstaller: ObservableObject {
         checking?.cancel()
         checking = nil
         selection = nil
+        restoredOriginal = false
     }
 
     func reset() {
@@ -194,6 +196,7 @@ final class FirmwareInstaller: ObservableObject {
                 for try await (phase, done, total) in USB.transfer(selection) {
                     report(phase, done, total)
                 }
+                restoredOriginal = selection.restore
                 let text = selection.restore ? "NuPhy firmware restored and verified." : "Air75 Meter firmware installed and verified."
                 publish(.success, text, 1)
             } catch {

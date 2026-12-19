@@ -171,6 +171,7 @@ struct TestInstaller {
                 precondition(installer.state == .failed && installer.message == "Verification failed" && installer.progress < 1)
             } else {
                 precondition(installer.state == .success && installer.progress == 1 && installer.message.contains("restored"))
+                precondition(installer.restoredOriginal)
             }
             installer.install()
             precondition(!installer.writing)

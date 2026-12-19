@@ -15,3 +15,5 @@ xcrun swiftc -parse-as-library -swift-version 5 Sources/FirmwareImage.swift Test
 "$dir/images"
 xcrun swiftc -parse-as-library -swift-version 5 Sources/FirmwareInstaller.swift Tests/TestInstaller.swift -o "$dir/installer"
 "$dir/installer"
+xcrun swiftc -parse-as-library -swift-version 5 Sources/Output.swift Sources/Levels.swift Sources/Keyboard.swift Tests/TestKeyboard.swift -o "$dir/keyboard"
+"$dir/keyboard"

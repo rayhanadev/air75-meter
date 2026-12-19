@@ -18,9 +18,9 @@ type Progress = Option<extern "C" fn(i32, i32, i32)>;
 const BLOCK: usize = 56;
 const HOOK: usize = 0x116d2;
 const STOCK_LEN: usize = 363_292;
-const PATCHED_LEN: usize = 364_348;
+const PATCHED_LEN: usize = 364_508;
 const STOCK_HASH: &str = "a5a0450dc2a6cf2d5e4906264f4c0fce00c5d1e053d763e1822c485d1ab256f0";
-const PATCHED_HASH: &str = "8c144ab4ae3ec05ad8a8214c319d00179243b9bb341782666c2dccf77088ddd5";
+const PATCHED_HASH: &str = "4ed004a0f2468bf064327294ac96409dae6a2105e6184f31e1961d7a93c5942d";
 const USB: u16 = 0x1028;
 const UPDATER: u16 = 0x0722;
 
@@ -55,16 +55,18 @@ fn digest(data: &[u8]) -> String {
 }
 
 fn validate(img: &[u8]) -> Result<()> {
-    let (expected, render, receive) = match img.len() {
+    let (expected, render, receive, usb) = match img.len() {
         STOCK_LEN => (
             STOCK_HASH,
             [0xef, 0xf0, 0xaf, 0xac],
             [0x6f, 0x90, 0x30, 0x2f],
+            [0xef, 0x00, 0x70, 0x12],
         ),
         PATCHED_LEN => (
             PATCHED_HASH,
             [0xef, 0x70, 0xa4, 0x52],
-            [0x6f, 0x50, 0xa4, 0x5b],
+            [0x6f, 0x50, 0xa4, 0x63],
+            [0xef, 0xc0, 0x03, 0x43],
         ),
         _ => return Err("Unexpected firmware size.".into()),
     };
@@ -75,6 +77,7 @@ fn validate(img: &[u8]) -> Result<()> {
     require(
         img[HOOK..HOOK + 4] == render
             && img[0x138ec..0x138f0] == receive
+            && img[0x1cab8..0x1cabc] == usb
             && (img.len() - 1) / 4096 == (STOCK_LEN - 1) / 4096,
         "Unexpected firmware layout.",
     )?;

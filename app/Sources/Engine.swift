@@ -6,10 +6,10 @@ final class MeterEngine {
     var onUpdate: ((MeterReading) -> Void)?
     private let queue = DispatchQueue(label: "io.github.rayhanadev.Air75Meter.output", qos: .userInitiated)
     private var source: DispatchSourceTimer?
-    private let keyboard = BLEKeyboard()
+    private lazy var keyboard = MeterKeyboard(hid: MacMeterHID(queue: queue))
     private var left = Envelope(), right = Envelope()
     private var previous: MeterReading?
-    private var lastTick = 0.0, nextTry = 0.0, lastSignal = 0.0
+    private var lastTick = 0.0, lastSignal = 0.0
     private var gain = 0.0
     private var autoRange = true
     private var range = MusicRange()
@@ -26,7 +26,6 @@ final class MeterEngine {
     func start() {
         queue.async { [self] in
             guard source == nil else { return }
-            nextTry = 0
             failed = false
             failures = 0
             nextRouteTry = 0
@@ -99,22 +98,24 @@ final class MeterEngine {
     private func tick() {
         guard source != nil, !failed else { return }
         let now = ProcessInfo.processInfo.systemUptime
-        if !keyboard.connected {
-            guard now >= nextTry else { return }
-            nextTry = now + 1.6
-            guard keyboard.connect() else {
-                let problem = keyboard.problem
-                publish(MeterReading(device: "Air75 V3", status: problem.isEmpty ?
-                    "Connect your Air75 V3 over Bluetooth to begin." : problem, error: !problem.isEmpty, needsAccess: keyboard.needsAccess))
-                return
+        guard keyboard.refresh(now: now) else {
+            if previous?.connected == true {
+                mic.stop()
+                stopCapture()
             }
+            let problem = keyboard.problem
+            publish(MeterReading(device: "Air75 V3", status: problem.isEmpty ?
+                "Connect your Air75 V3 by USB or Bluetooth." : problem,
+                error: !problem.isEmpty, needsAccess: keyboard.needsAccess))
+            return
         }
         var value = MeterReading(device: keyboard.name, connected: true)
         if keyboard.caps {
             mic.stop()
             keyboard.releaseBars()
             stopCapture()
-            value.status = "Caps Lock is on. Turn it off to resume the meter."
+            value.capsPaused = true
+            value.status = "Turn off Caps Lock to resume the meter."
             publish(value)
             return
         }
@@ -238,10 +239,9 @@ final class MeterEngine {
             }
         }
         if !keyboard.display(visible, now: now) {
-            nextTry = now + 1.5
             mic.stop()
             stopCapture()
-            publish(MeterReading(device: "Air75 V3", status: "Bluetooth interrupted. Reconnecting…"))
+            publish(MeterReading(device: "Air75 V3", status: "Keyboard disconnected. Reconnecting…"))
         } else {
             publish(value)
         }

@@ -42,8 +42,8 @@ struct FirmwareSettings: View {
             } else if installer.state == .success {
                 Section {
                     Label(installer.message, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    Text(restore ? "The sidelights now use NuPhy’s built-in effects." :
-                        "Switch back to Bluetooth, turn off Caps Lock and start playing audio. Choose a palette in Themes.")
+                    Text(installer.restoredOriginal ? "The meter is paused. The sidelights now use NuPhy’s built-in effects." :
+                        "Stay on USB or switch to Bluetooth. Turn off Caps Lock, play audio and pick a palette in Themes.")
                     Button("Done") { invalidate() }
                 }
             } else {

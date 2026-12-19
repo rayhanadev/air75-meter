@@ -3,16 +3,15 @@
 if not __debug__:
     raise SystemExit("Firmware validation requires assertions. Run without -O.")
 
+from itertools import product
 from check import *
 
 image = Path("voice.bin").read_bytes()
-assert (
-    hashlib.sha256(image).hexdigest()
-    == "8c144ab4ae3ec05ad8a8214c319d00179243b9bb341782666c2dccf77088ddd5"
-)
-for cleanup in (0, 1):
+assert hashlib.sha256(image).hexdigest() == IMAGE_HASH
+for interface, cleanup in product((None, 0, 2), (0, 1)):
+    print("USB interface " + str(interface) if interface is not None else "Bluetooth")
     for brightness, rgb in [(26, (150, 0, 255)), (26, (0, 0, 0)), (100, (0, 0, 0))]:
-        b, k = seeded_board(image, None, cleanup)
+        b, k = seeded_board(image, None, cleanup, interface)
         b.put(0x529, 2)
         b.put(0x52A, brightness)
         b.put(0x52F, 1)
@@ -37,7 +36,7 @@ for cleanup in (0, 1):
         for height in list(range(11)) + list(range(9, -1, -1)):
             n = 30 + height
             output = picture((((16 + n) & 126) << 1) | (n & 1))
-            assert b.get(-0x418) == 0x80
+            assert b.get(-0x418) == (0x80 if interface is None else 0xE0)
             assert output[:30] == output[30:]
             assert [any(output[i : i + 3]) for i in range(0, 30, 3)] == [
                 j < height for j in range(10)

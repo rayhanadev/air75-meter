@@ -15,6 +15,8 @@ entry:
 status_indicators:
 .org 0x138ec
     j receive
+.org 0x1cab8
+    jal ra,usb_receive
 .org 0x1d3de
 store_led:
 .org 0x58b1c
@@ -107,6 +109,8 @@ vu:
     li a3,0x11
     bltu a3,a1,fall
     andi a4,a4,0xe2
+    li a3,0xa0
+    bgeu a4,a3,wired
     li a3,0x20
     beq a4,a3,ready
     li a3,0x40
@@ -121,6 +125,27 @@ ready:
     beqz a4,fall
     lbu a4,-0x3ef(gp)
     bnez a4,fall
+    j indicators
+wired:
+    # A wired frame must belong to the active, configured USB keyboard.
+    # 0x1d442 identifies its RAM table. 0x14d72 tests wired mode.
+    lw a2,-0x658(gp)
+    li a3,0x20005930
+    bne a2,a3,fall
+    lbu a2,-0x7c0(gp)
+    li a3,4
+    bne a2,a3,fall
+    lbu a2,-0x443(gp)
+    addi a2,a2,-1
+    bnez a2,fall
+    andi a3,a4,2
+    bnez a3,fall
+    # Convert USB stereo, extended and voice tags back to the BLE modes.
+    addi a3,a4,-0x80
+    li a2,0x60
+    bne a3,a2,indicators
+    li a3,0x80
+indicators:
     lb a4,-0x7c1(gp)
     addi a4,a4,1
     bnez a4,fall
@@ -244,22 +269,58 @@ write_one:
 done:
     j status_indicators
 
+# EP0 OUT reaches 0x1cab8 only for SET_REPORT in wired mode. Limit the
+# decoder to a one-byte request AND one byte received. Use the existing
+# volatile report byte, just as the BLE handler does at 0x226ba.
+usb_receive:
+    li a5,32
+    bltu a0,a5,normal
+    andi a4,a0,2
+    bnez a4,normal
+    lhu a4,-0x43a(gp)
+    li a5,1
+    bne a4,a5,invalid_length
+    lui a4,0x40008
+    lbu a4,8(a4)
+    bne a4,a5,invalid_length
+    lbu a3,-0x371(gp)
+    sb a0,-0x371(gp)
+    li a1,0x80
+    bnez a3,previous
+    li a2,0
+    j reset
+invalid_length:
+    # Pass the first byte through exactly as stock. Its high bits might
+    # resemble a tag, so invalidate both the frame and its decoder history.
+    sb zero,-0x371(gp)
+    j store_led
+
 # The BLE application callback originally tail-called 0x1d3de.
 # Preserve ordinary bytes exactly, including the existing palette protocol.
 # Only extended bytes with Caps clear use the high bits in the application
 # LED byte as a decoder state. No new addresses, no persistent settings.
 receive:
+    li a1,0
     li a5,32
     bltu a0,a5,normal
     andi a4,a0,2
     bnez a4,normal
     # An ordinary indicator (including any Caps Lock byte) cancels the
     # palette. Carry the old index only for a valid meter decoder state.
+previous:
     lbu a4,-0x418(gp)
     li a2,0
     andi a3,a4,0xe2
     andi a5,a3,2
     bnez a5,reset
+    # The non-rendering prefix is common. All displayable modes are
+    # transport specific, so a mode switch cannot replay the old bars.
+    li a5,0x60
+    beq a3,a5,valid
+    sub a3,a3,a1
+    bne a3,a5,valid
+    li a3,0x80
+valid:
     beqz a3,reset
     li a5,0x80
     bltu a5,a3,reset
@@ -286,7 +347,9 @@ tagged:
     bne a3,a4,standard
 voice:
     li a0,0x80
-    j save
+    beqz a1,store
+    li a0,0xe0
+    j store
 standard:
     li a0,0x20
     li a4,0x60
@@ -304,7 +367,10 @@ standard:
     j save
 prefix:
     li a0,0x60
+    j store
 save:
+    or a0,a0,a1
+store:
     or a0,a0,a2
 normal:
     j store_led

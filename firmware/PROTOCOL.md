@@ -1,10 +1,21 @@
 # Air75 V3 ANSI meter protocol
 
-This patch targets the 2.0.2.8 application. The two hooks start at file offsets `0x116d2` and `0x138ec`. The 1,056-byte addition uses the same final 4 KiB erase block as the stock image. The decoder uses existing volatile LED state. Sending level changes does not write persistent settings.
+This patch targets the 2.0.2.8 application. The renderer, Bluetooth and USB hooks start at file offsets `0x116d2`, `0x138ec` and `0x1cab8` respectively. The 1,216-byte addition uses the same final 4 KiB erase block as the stock image. The decoder uses existing volatile LED state. Sending level changes does not write persistent settings.
 
-## Bluetooth LED output
+## LED output
 
-Use output report 6 with Caps Lock off. For a code `n` between 0 and 111, compute the single report payload as `(((16 + n) & 126) << 1) | (n & 1)`. The resulting byte always has bit 1 clear. Payload `0xfd` is the prefix for the next extended code.
+| Connection | HID output report | macOS buffer |
+| --- | --- | --- |
+| Wired USB | Unnumbered, report ID 0 | `[payload]` |
+| Bluetooth LE | Report ID 6 | `[6, payload]` |
+
+On USB, use the boot keyboard interface (0). When another utility owns it, the matching control interface (2) reaches the same one-byte HID `SET_REPORT` handler. The app checks each report descriptor and keeps the separate 64-byte configuration interface free for the installer. Only Bluetooth supports reading the indicator report back.
+
+Prefer the live Bluetooth service while both connections are present. USB can enumerate during charging even when the renderer is in Bluetooth mode. Reset the decoder on a new connection, then send the theme and a full frame. While Caps Lock is on, send only the ordinary indicator state. The 2.4 GHz receiver path masks off the upper three bits and cannot carry these commands unchanged.
+
+## Encoding
+
+With Caps Lock off, both connections use the same payload. For a code `n` between 0 and 111, compute the single report payload as `(((16 + n) & 126) << 1) | (n & 1)`. The resulting byte always has bit 1 clear. Payload `0xfd` is the prefix for the next extended code.
 
 | Requested frame | Code sequence |
 | --- | --- |

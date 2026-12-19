@@ -63,12 +63,15 @@ final class Controller: ObservableObject {
     func launch() {
         updateWatcher = installer.$state.sink { [weak self] state in
             guard let self else { return }
-            if state == .writing && running {
-                resumeAfterUpdate = true
-                toggle()
+            if state == .writing {
+                // Synchronously release LED control before the updater reboots the board.
+                resumeAfterUpdate = running
+                running = false
+                engine.shutdown()
             } else if resumeAfterUpdate && (state == .success || state == .failed) {
                 resumeAfterUpdate = false
-                if !running { toggle() }
+                // Stock firmware uses ordinary keyboard indicators on both links.
+                if !installer.restoredOriginal && !running { toggle() }
             }
         }
         // The installer can request registration once. Subsequent user choices

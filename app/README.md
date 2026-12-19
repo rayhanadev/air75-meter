@@ -1,6 +1,6 @@
 # Mac app
 
-The menu bar shows a live preview, pause and resume, and a shortcut to the selected theme. Open Settings with **⌘,** while the controls are active.
+The menu bar panel shows the active connection, a live preview, pause and resume, and a shortcut to the selected theme. Switching between USB and Bluetooth on the keyboard automatically moves the meter to the new connection. Open Settings with **⌘,** while the controls are active.
 
 | Tab | Controls |
 | --- | --- |
@@ -22,7 +22,7 @@ The test suite uses synthetic audio and simulated USB replies. Cargo fetches pin
 
 ## How it works
 
-[Sources](Sources) contains the SwiftUI views, Core Audio tap and Bluetooth transport. [Tests](Tests) covers signal processing, meter packets, firmware verification and installer behavior. The build links the [USB updater](../firmware/usb) directly into the app.
+[Sources](Sources) contains the SwiftUI views, Core Audio tap, and LED controls for USB and Bluetooth. [Tests](Tests) covers signal processing, meter packets, switching connections, Caps Lock, firmware verification and installer behavior. The build links the [USB updater](../firmware/usb) directly into the app.
 
 Playback uses a short, frequency-weighted RMS measurement and the selected output’s reported gain and mute state. Automatic range learns loud sections over several seconds. Turn it off for a fixed scale. Click a dB value to restore zero trim. A hardware volume knob outside macOS can change what you hear without moving the bars.
 

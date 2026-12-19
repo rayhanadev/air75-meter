@@ -6,6 +6,7 @@ struct MeterReading: Equatable {
     var device = "Connecting…"
     var status = "Starting…"
     var connected = false
+    var capsPaused = false
     var active = false
     var error = false
     var needsAccess = false
@@ -17,7 +18,7 @@ struct StereoLevels: Equatable {
     var left = 0, right = 0
     var microphone = false
 
-    // Report 6 leaves seven usable bits with Caps Lock clear.
+    // Both transports use seven bits of the LED byte, with Caps Lock clear.
     static func pack(_ n: Int) -> UInt8 {
         precondition((0...111).contains(n))
         return UInt8(((16 + n) & 126) << 1 | (n & 1))

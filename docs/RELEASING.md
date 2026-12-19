@@ -41,7 +41,7 @@ xcrun stapler validate "$dest/Air75 Meter.app"
 spctl --assess --type execute --verbose=2 "$dest/Air75 Meter.app"
 ```
 
-Confirm all checks pass. Review the source archive and bundled license notices. Test a clean install on a Mac with a [supported keyboard](HARDWARE.md). Check Bluetooth reconnection, stereo peaks, output mute, optional microphone switching, startup at login and Quit. Keep the exact ZIP files you tested.
+Confirm all checks pass. Review the source archive and bundled license notices. Test a clean install on a Mac with a [supported keyboard](HARDWARE.md). Test switching from USB to Bluetooth and back during playback and silence, including Bluetooth while charging over USB. Verify the connection label, theme, Caps Lock pause and resume, stereo peaks, output mute, optional microphone switching, startup at login and Quit. Keep the exact ZIP files you tested.
 
 ## Create a draft
 

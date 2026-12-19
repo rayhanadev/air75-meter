@@ -96,16 +96,17 @@ struct MeterPanel: View {
         if installer.writing { return "Updating firmware" }
         if !controller.running { return "Paused" }
         if reading.error { return "Check setup" }
-        if !reading.connected { return "Waiting for Bluetooth" }
+        if !reading.connected { return "Waiting for keyboard" }
+        if reading.capsPaused { return "Paused for Caps Lock" }
         return reading.microphone ? "Microphone" : "Stereo output"
     }
     var body: some View {
         VStack(spacing: 11) {
             HStack(spacing: 9) {
-                Circle().fill(reading.connected && controller.running && !reading.error ? .green : Color.secondary)
+                Circle().fill(reading.connected && controller.running && !reading.error && !reading.capsPaused ? .green : Color.secondary)
                     .frame(width: 7, height: 7)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Air75 V3").font(.headline)
+                    Text(reading.connected ? reading.device : "Air75 V3").font(.headline)
                     Text(status).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()

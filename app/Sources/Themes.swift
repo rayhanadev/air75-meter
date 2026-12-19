@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Raw values are part of the Bluetooth protocol. Keep the palette order stable.
+/// Raw values are shared by USB and Bluetooth. Keep the palette order stable.
 enum MeterTheme: Int, CaseIterable, Identifiable {
     case classic, sunset, vignette, dusk, spectrum, spotlight, amber, aurora, rayRed, ember
     var id: Int { rawValue }
@@ -83,12 +83,13 @@ struct ThemeSettings: View {
                 }
             }
             HStack(spacing: 4) {
-                Text("Colors affect both bars.")
+                Text(controller.reading.capsPaused ? "Turn off Caps Lock to preview." : "Colors affect both bars.")
                 Button("Update firmware…", action: firmware).buttonStyle(.link).foregroundStyle(Color.accentColor)
                 Spacer()
                 Button("Test colors", action: controller.engine.previewColors)
-                    .disabled(!controller.running || !controller.reading.connected || controller.reading.error)
-                    .help("Preview all ten lights for two seconds. Connect over Bluetooth with Caps Lock off.")
+                    .disabled(!controller.running || !controller.reading.connected ||
+                              controller.reading.capsPaused || controller.reading.error)
+                    .help("Preview all ten lights for two seconds. Connect by USB or Bluetooth with Caps Lock off.")
             }
             .font(.callout).foregroundStyle(.secondary)
         }

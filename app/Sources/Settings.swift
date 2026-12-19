@@ -178,7 +178,7 @@ private struct GeneralSettings: View {
                 }
             }
             Section("Permissions") {
-                permission("Input Monitoring", "Opens the keyboard’s Bluetooth controls.", "Privacy_ListenEvent")
+                permission("Input Monitoring", "Opens the keyboard’s LED controls.", "Privacy_ListenEvent")
                 permission("System Audio Recording", "Measures playback on the current output.", "Privacy_ScreenCapture")
                 permission("Microphone", "Optional. Used when Follow microphone is on.", "Privacy_Microphone")
             }

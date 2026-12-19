@@ -9,7 +9,7 @@ enum FirmwareImage {
     private static let stockSize = 363_292
     private static let archiveHash = "40185af7e416af9f1d94d0400efe36eca8864b54bfd7940ba93671ec95f43de4"
     private static let stockHash = "a5a0450dc2a6cf2d5e4906264f4c0fce00c5d1e053d763e1822c485d1ab256f0"
-    private static let meterHash = "8c144ab4ae3ec05ad8a8214c319d00179243b9bb341782666c2dccf77088ddd5"
+    private static let meterHash = "4ed004a0f2468bf064327294ac96409dae6a2105e6184f31e1961d7a93c5942d"
 
     enum Failure: LocalizedError {
         case source, read, download, archive, stock, patch
@@ -65,12 +65,13 @@ enum FirmwareImage {
         if restore { return stock }
 
         guard let patch = Data(base64Encoded: overlay, options: .ignoreUnknownCharacters),
-              patch.count == 8 + 1056 else { throw Failure.patch }
+              patch.count == 12 + 1216 else { throw Failure.patch }
         var image = stock
         image.replaceSubrange(0x116D2..<0x116D6, with: patch[0..<4])
         image.replaceSubrange(0x138EC..<0x138F0, with: patch[4..<8])
-        image.append(patch.dropFirst(8))
-        guard image.count == 364_348, digest(image) == meterHash else { throw Failure.patch }
+        image.replaceSubrange(0x1CAB8..<0x1CABC, with: patch[8..<12])
+        image.append(patch.dropFirst(12))
+        guard image.count == 364_508, digest(image) == meterHash else { throw Failure.patch }
         return image
     }
 
@@ -125,25 +126,28 @@ enum FirmwareImage {
     }
 
     // Generated from firmware/src/sidelights.S by firmware/tools/export-patch.py.
-    // Two four-byte hooks in file order, followed by the 1056-byte addition.
+    // Three four-byte hooks in file order, followed by the 1216-byte addition.
     private static let overlay = """
-    73CkUm9QpFuDx/HIE/cnD8FGYxbXBGOE1wQDx4G+YxD3BAOngZq3lgYAk4aGR2MY1wIDxyHABccDxxHB
-    DeMDh/GDBQcJ7wPXwaYR6wPHAacZ5wPHgVIBxwPHgYIZ429wu+K9F4WDGUezh+cCbwTgAkAAAEAAAABA
-    AABAAAAAQAAAQAAAAAAAAEAYAAAAAAAAAAAwQEAAAAAAQD6Ug8ShUhMJQAUTB0AGY3OXALqEg0UEAANG
-    FACDRiQAs4WVAjMGlgKzhpYCs9XlAjNW5gKz1uYCSoXvcMvnDQQpCRMHgAbjYun8b4D7rYPH8cgTBwAC
-    Y/PnABG/E/cnACXnA8eBvpN11wHFRmPutgQTdycOkwYAAmMK1wCTBgAEYwbXAJMGAAhjENcEA6eBmjeW
-    BgATBoZHYxjHAgPHIcAFxwPHEcEN4wOH8YMFBwnvA9fBphHrA8cBpxnnA8eBUgHHA8eBghnjb3B70hP3
-    FwCFg/mb2Y/BFxMHAAhjjOYCEwcABGOB5gITB+AG4273/GOU5wCTB4AHLUez1OcCM/nnAn1bPaApR2P+
-    5wCpRD6JfVsFoIkXKUfjaPf6voQ+iXlbAah5R+Px5/oTi6cEgUQBSRP3FQCFgdmNeUozCroC73CL1IPJ
-    oVKTB0AGY/M3Ab6JEwRABe8KABMAX1AAZ0gAbjkAcCMIdA8qdABgXgB6PgB/GQB/AAR/ZDx/WiR/SRN/
-    NwB/IwB/FAB/Ayd/ADxnAF9LAH9/AFZ1AFxhAF44ADwaACQYACowAFBEAHZPAH9cAH9/NwB/JAd/Ex1/
-    AC56AEJiAFJIAGA2AGUiAFUTAEB/Axx/LQB/ZQBPfwAAfxgAf2UAX38AHn8+AH9/AFgaCDwTGWICO3cA
-    b3xefX9/f38AbH8CP38RHmgXBkZ/bkB/aTR/ZCx/XB1/UhV/Sg1/Qgd/OwJ/NAB/LAAAfy0Aez8AdlUA
-    bGUAYXcAUX8AOH8bHX8yB39LAH85AApJAApbAAxrABB2ABN/Axd/ER5/GyR/KzJ/Skx/aSh/VhJ/QAB/
-    MAB/HQB/EABwCwBkCABQBAA8AQDSmilKUof5V2MV+wAtRzMHR0FjBIsAY+vkApMXFwA+l1aXg0XX/wNG
-    5/+DRvf/EwdABrOFNQMzBjYDs4Y2A7PV5QIzVuYCs9bmAiGggUUBRoFGIoXvMBu1BQR9GuMUCvoTB+AF
-    YxXkAMqEKUphv2+AW4OTBwACY2f1CBN3JQBZ4wPHgb4BRpN2Jw6T9yYAge+ZypMHAAhj6NcAdYvFR2Pk
-    5wA6hhGggUYTB9APYwnlBBN3FQCTVxUA2Y+Thyf9KUdjbfcAEwcABmOG5gATBwAIY5XmABMFAAgtoBMF
-    AAITBwAGY5DmAhMFAATVFyVHY2r3ABP2FwD5m4YHXY4ZoBMFAAZRjW9AbMo=
+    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
+    E/YXAPmbhgddjiGgEwUABhGgTY1RjW9AjMAAAA==
     """
 }
