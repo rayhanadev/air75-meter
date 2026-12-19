@@ -1,7 +1,66 @@
 import Foundation
 @main
 struct TestLevels {
+    static func testMuteRelease() {
+        let silence = StereoLevels()
+        let both = (true, true)
+        for l in 0...10 {
+            for r in 0...10 {
+                var display = SourceHandoff()
+                let initial = StereoLevels(left: l, right: r)
+                var previous = display.frame(initial, at: 0, enabled: true)
+                var trace = [Int]()
+                for tick in 0...12 {
+                    let frame = display.frame(silence, at: 1 + Double(tick) * 0.042,
+                                              enabled: true, muted: both)
+                    if tick == 0 { precondition(frame == initial) }
+                    precondition(frame.left <= previous.left && frame.right <= previous.right)
+                    if tick >= 11 { precondition(frame == silence) }
+                    if l == 10 && tick == 5 { precondition((3...5).contains(frame.left)) }
+                    if r == 5 && tick == 7 { precondition(frame.right == 0) }
+                    trace.append(frame.left)
+                    previous = frame
+                }
+                if l == 10 && r == 5 {
+                    precondition(Set(trace) == Set(0...10))
+                    print("Mute from full scale at 42 ms intervals", trace)
+                }
+                // Even a loud pre-mute tap must not restart the tail.
+                precondition(display.frame(initial, at: 3, enabled: true, muted: both) == silence)
+            }
+        }
+
+        var display = SourceHandoff()
+        let music = StereoLevels(left: 10, right: 7)
+        let mic = StereoLevels(left: 8, right: 8, microphone: true)
+        _ = display.frame(music, at: 0, enabled: false)
+        _ = display.frame(silence, at: 1, enabled: false, muted: (true, false))
+        let one = display.frame(StereoLevels(left: 0, right: 4), at: 1.14,
+                                enabled: false, muted: (true, false))
+        precondition((1..<10).contains(one.left) && one.right == 4)
+        // Unmute, then mute again while playing much more quietly.
+        let quiet = StereoLevels(left: 2, right: 3)
+        precondition(display.frame(quiet, at: 1.15, enabled: false) == quiet)
+        precondition(display.frame(silence, at: 1.16, enabled: false, muted: both) == quiet)
+        precondition(display.frame(silence, at: 1.4, enabled: false, muted: both) == silence)
+
+        _ = display.frame(music, at: 2, enabled: true)
+        _ = display.frame(silence, at: 2.1, enabled: true, muted: both)
+        let tail = display.frame(silence, at: 2.25, enabled: true, muted: both)
+        precondition(display.frame(mic, at: 2.26, enabled: true) == tail)
+        _ = display.frame(mic, at: 2.5, enabled: true)
+        precondition(display.frame(mic, at: 2.8, enabled: true, muted: both) == mic)
+        _ = display.frame(music, at: 3, enabled: true)
+        let arriving = display.frame(music, at: 3.22, enabled: true)
+        precondition(!arriving.microphone && arriving.left < 10)
+        precondition(display.frame(silence, at: 3.26, enabled: true, muted: both) == arriving)
+        display.reset()
+        precondition(display.frame(silence, at: 3.3, enabled: true, muted: both) == silence)
+        print("PASS mute release at all 121 heights, partial mute, rapid unmute, mic handoff and reset")
+    }
+
     static func main() {
+        testMuteRelease()
         for theme in 0..<10 {
             let bytes = StereoLevels.selectTheme(theme)
             precondition(bytes == [0xfd, StereoLevels.pack(41 + theme)])

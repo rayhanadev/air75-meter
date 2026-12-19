@@ -96,22 +96,47 @@ struct MusicRange {
 struct Envelope {
     private var db = -100.0
     private static let thresholds: [Double] = [-70,-59,-50,-42,-35,-29,-23,-18,-13,-8]
+    private static func height(at db: Double) -> Int {
+        thresholds.firstIndex(where: { db < $0 }) ?? thresholds.count
+    }
+
+    // Fade the display independently of capture. The audio tap can still be
+    // loud while the device is muted, so never feed those samples into the tail.
+    struct MuteRelease {
+        private var start: (time: Double, db: Double)?
+
+        mutating func level(_ live: Int, muted: Bool, previous: Int, at now: Double) -> Int {
+            guard muted else { start = nil; return live }
+            if start == nil && previous > 0 {
+                // Start in the middle of the last visible LED's dB band. It may
+                // be below the envelope during a mic handoff or after device gain.
+                let lower = thresholds[previous - 1]
+                let upper = previous < thresholds.count ? thresholds[previous] : 0
+                start = (now, (lower + upper) / 2)
+            }
+            guard let start else { return 0 }
+            // At 144 dB/s a full bar takes 458 ms. Wider bands near silence
+            // naturally hold their light a little longer.
+            return height(at: start.db - 144 * max(0, now - start.time))
+        }
+    }
+
     mutating func update(_ amplitude: UInt32, elapsed: Double, gain: Double,
                          output: OutputLevel = OutputLevel(mute:false,scalar:1,decibels:0,maximum:0),
                          range: MusicRange? = nil) -> Int {
+        // Discard the captured envelope immediately. Only the display fades.
         if output.muted { db = -100; return 0 }
         let value = amplitude == 0 ? -120 : 20 * log10(Double(amplitude) / 1_000_000)
         let input = value < -73 ? -100 : min(0, (range?.map(value) ?? value) + gain)
-        // Smooth only the music. Mute and physical output gain act immediately.
         db = max(input, db - (db > -30 ? 118 : 175) * max(0,elapsed))
-        return Self.thresholds.firstIndex(where: { db + output.db < $0 }) ?? 10
+        return Self.height(at: db + output.db)
     }
 }
 
-// Only the direction change is eased. The active meter continues to use the
-// live envelopes, including the device gain and immediate mute above.
+// Both the preview and the keyboard use this last displayed frame.
 struct SourceHandoff {
     private(set) var visible: StereoLevels?
+    private var leftRelease = Envelope.MuteRelease(), rightRelease = Envelope.MuteRelease()
     private var origin = StereoLevels()
     private var targetMic = false
     private var start = 0.0
@@ -119,9 +144,21 @@ struct SourceHandoff {
     private var moving = false
     private var arrival: Double?
 
-    mutating func frame(_ target: StereoLevels, at now: Double, enabled: Bool) -> StereoLevels {
+    mutating func frame(_ target: StereoLevels, at now: Double, enabled: Bool,
+                        muted: (left: Bool, right: Bool) = (false, false)) -> StereoLevels {
+        var result = transition(target, at: now, enabled: enabled)
+        let music = !target.microphone && !result.microphone
+        let prior = visible?.microphone == false ? visible : nil
+        result.left = leftRelease.level(result.left, muted: music && muted.left,
+                                        previous: prior?.left ?? 0, at: now)
+        result.right = rightRelease.level(result.right, muted: music && muted.right,
+                                          previous: prior?.right ?? 0, at: now)
+        visible = result
+        return result
+    }
+
+    private mutating func transition(_ target: StereoLevels, at now: Double, enabled: Bool) -> StereoLevels {
         guard enabled, let prior = visible else {
-            visible = target
             moving = false
             return target
         }
@@ -135,7 +172,7 @@ struct SourceHandoff {
             leaving = origin.microphone == targetMic ? 0 : min(0.210, 0.042 * Double(max(origin.left,origin.right)))
             moving = true
         }
-        guard moving else { visible = target; return target }
+        guard moving else { return target }
         let t = max(0,now - start)
         func blend(_ a: Int, _ b: Int, _ p: Double) -> Int {
             let x = min(1,max(0,p))
@@ -156,7 +193,6 @@ struct SourceHandoff {
             result.right = blend(from.right,target.right,progress)
             if progress >= 1 { moving = false }
         }
-        visible = result
         return result
     }
 

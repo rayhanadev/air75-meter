@@ -211,13 +211,12 @@ final class MeterEngine {
             description = String(format:"Output gain %+.0f dB",max(a.db,b.db))
         }
         value.status = "\(route.name)  ·  \(description)"
-        send(value, now:now, muteMusic:a.muted && b.muted)
+        send(value, now:now, muted:(a.muted, b.muted))
     }
 
-    private func send(_ target: MeterReading, now: Double, muteMusic: Bool = false) {
+    private func send(_ target: MeterReading, now: Double, muted: (Bool, Bool) = (false, false)) {
         let requested = StereoLevels(left:target.left, right:target.right, microphone:target.microphone)
-        let immediate = muteMusic && handoff.visible?.microphone != true
-        let levels = handoff.frame(requested, at:now, enabled:smooth && !immediate)
+        let levels = handoff.frame(requested, at:now, enabled:smooth, muted:muted)
         var value = target
         value.left = levels.left
         value.right = levels.right
