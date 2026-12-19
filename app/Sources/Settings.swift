@@ -53,6 +53,7 @@ final class SettingsWindow: NSWindow, NSToolbarDelegate {
         let view = SettingsContent(controller: controller, page: next) { [weak self] in self?.select($0) }
         let host = NSHostingController(rootView: view)
         host.sizingOptions = []
+        host.view.frame = NSRect(x: 0, y: 0, width: 560, height: 490)
         contentViewController = host
         setContentSize(NSSize(width: 560, height: 490))
     }

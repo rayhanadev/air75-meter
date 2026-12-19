@@ -23,8 +23,38 @@ private final class USBProgress {
     }
 }
 
+// hidapi schedules its process-wide IOHIDManager on the first caller's run
+// loop. Keep that thread alive across checks, downloads and the USB restart.
+// A serial dispatch queue can change threads between two consecutive jobs.
+private final class USBWorker: @unchecked Sendable {
+    private let condition = NSCondition()
+    private var pending: [@Sendable () -> Void] = []
+
+    init() {
+        let thread = Thread { [self] in
+            while true {
+                condition.lock()
+                while pending.isEmpty { condition.wait() }
+                let job = pending.removeFirst()
+                condition.unlock()
+                autoreleasepool(invoking: job)
+            }
+        }
+        thread.name = "Air75 Meter USB"
+        thread.qualityOfService = .userInitiated
+        thread.start()
+    }
+
+    func async(_ job: @escaping @Sendable () -> Void) {
+        condition.lock()
+        pending.append(job)
+        condition.signal()
+        condition.unlock()
+    }
+}
+
 private enum USB {
-    static let worker = DispatchQueue(label: "Air75Meter.usb", qos: .userInitiated)
+    static let worker = USBWorker()
 
     private static func checked(_ call: (UnsafeMutablePointer<CChar>, Int) -> Int32) throws {
         var error = [CChar](repeating: 0, count: 1024)

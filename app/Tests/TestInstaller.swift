@@ -6,6 +6,7 @@ import Combine
 private struct Fixture {
     var ports: [UInt32] = []
     var loads = 0
+    var workerThread: ObjectIdentifier?
     var writes = 0
     var failWrite = false
     var delayLoad = false
@@ -25,6 +26,15 @@ private final class Mock: @unchecked Sendable {
     }
 }
 private let mock = Mock()
+
+// All HID calls must share a live thread, even across an async download.
+private func verifyUSBThread() {
+    mock.with { fixture in
+        let current = ObjectIdentifier(Thread.current)
+        if let first = fixture.workerThread { precondition(first == current) }
+        fixture.workerThread = current
+    }
+}
 
 enum FirmwareImage {
     static func load(from url: URL?, restore: Bool) async throws -> Data {
@@ -48,6 +58,7 @@ enum FirmwareImage {
 
 func air75_probe(_ port: UnsafeMutablePointer<UInt32>, _ error: UnsafeMutablePointer<CChar>, _ size: Int) -> Int32 {
     dispatchPrecondition(condition: .notOnQueue(.main))
+    verifyUSBThread()
     guard let token = mock.with({ $0.ports.isEmpty ? nil : $0.ports.removeFirst() }) else {
         _ = strlcpy(error, "Keyboard missing", size)
         return 1
@@ -61,6 +72,7 @@ func air75_install(_ port: UInt32, _ bytes: UnsafePointer<UInt8>?, _ length: Int
                    _ error: UnsafeMutablePointer<CChar>, _ size: Int) -> Int32 {
     dispatchPrecondition(condition: .notOnQueue(.main))
     precondition(port == 123 && length == 3)
+    verifyUSBThread()
     let fail = mock.with { fixture in
         fixture.writes += 1
         fixture.written = Data(bytes: bytes!, count: length)
