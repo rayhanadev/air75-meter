@@ -1,8 +1,12 @@
 # Air75 Meter
 
+[![macOS CI](https://github.com/rayhanadev/air75-meter/actions/workflows/ci.yml/badge.svg)](https://github.com/rayhanadev/air75-meter/actions/workflows/ci.yml)
+
 A macOS menu bar app that turns the two LED strips on a NuPhy Air75 V3 into stereo meters over Bluetooth.
 
 Music rises from the bottom. When another app uses your microphone, both bars fill from the top with your voice level. Closing the controls keeps the meter running.
+
+![Stereo playback grows from the bottom. The microphone fills both bars from the top.](docs/meters.svg)
 
 **Requires Apple silicon, macOS 14.2 or later, and an Air75 V3 ANSI with the matching firmware patch.** The app and firmware are experimental. The app never installs firmware, and the source tree contains no NuPhy binaries.
 
@@ -17,6 +21,14 @@ bash app/build.sh "$PWD/build/Air75 Meter.app"
 
 Move the resulting app to Applications. Open it and click the waveform icon in the menu bar. Select **Open at Login** to start silently each time you sign in.
 
+## Tune the bars
+
+With **Auto range for music** on, the app learns the loudest moments over about ten seconds. The same curve applies to both channels, so stereo differences stay visible. **Music trim** adjusts the display. Raise it if strong beats rarely light the tenth LED, or lower it if the bars stay red. Turn off Auto range for a fixed sensitivity scale.
+
+Each channel uses K-weighting and a fast 25 ms RMS envelope. The app then applies the default device’s reported output gain. Mute and zero volume clear the music bars immediately. External amplifier controls and headphone sensitivity can affect perceived loudness independently of the Mac.
+
+**Follow microphone** adds an independent mic sensitivity control. **Smooth transitions** lets one meter recede before the other grows in the opposite direction. The full handoff takes about 0.4 seconds. A traditional [VU meter](https://aes.org/resources/audio-topics/loudness-project/learn-more/) responds over about 300 ms. This display keeps a faster response during music and uses the slower motion when sources change.
+
 ## Permissions
 
 - **Input Monitoring** lets macOS open the Bluetooth keyboard interface. The app checks Caps Lock and uses LED output report 6. It registers no keyboard event listeners.
@@ -27,7 +39,11 @@ Air75 Meter does not save audio or transmit it over the network. Only LED comman
 
 ## Hardware
 
-See the [Bluetooth protocol and offline firmware checks](firmware/PROTOCOL.md). The two instruction changes and added renderer target the exact NuPhy Air75 V3 ANSI 2.0.2.8 application. The keyboard reports the same version after patching. Using the wrong image or interrupting an update can disable the keyboard.
+Start with the [hardware guide](docs/HARDWARE.md). See the [Bluetooth protocol and offline firmware checks](firmware/PROTOCOL.md). The two instruction changes and added renderer target the exact NuPhy Air75 V3 ANSI 2.0.2.8 application. The keyboard reports the same version after patching. Using the wrong image or interrupting an update can disable the keyboard.
+
+## Development
+
+The [release guide](docs/RELEASING.md) describes the Apple silicon CI checks, local builds and the manual Developer ID signing workflow. Builds on pushes and pull requests use ad hoc signing and synthetic audio. Only the release workflow can request notarization and prepare a draft.
 
 ## Credits
 
