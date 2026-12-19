@@ -13,10 +13,10 @@ Air75 Meter supports the **NuPhy Air75 V3 ANSI** with firmware **2.0.2.8**. Inst
 
 ## Install the meter
 
-1. Open **Air75 Meter → Settings → Firmware** and select **Meter + themes**.
+1. Open **Air75 Meter → Settings → Firmware** and select **Air75 Meter**.
 2. Leave **Download from NuPhy** selected or choose the unmodified [2.0.2.8 ZIP](https://cdn.nuphy.io/image/2026/12/08/6a5d5d6ec8404eb99d687fc1b65043cd.zip) or the original `.bin` inside it.
 3. Click **Check keyboard**. The app checks the USB identity, firmware version and LED count, then verifies the image and applies the patch in memory. This step does not flash the keyboard. Stop if any check fails.
-4. Confirm your layout and backup, then choose **Install meter firmware**. Keep the same port, cable and mode until verification finishes and the keyboard restarts. Both the original and modified firmware report 2.0.2.8.
+4. Confirm your layout and backup, then choose **Install Air75 Meter firmware**. Keep the same port, cable and mode until verification finishes and the keyboard restarts. Both the original and modified firmware report 2.0.2.8.
 5. Turn off Caps Lock. Allow Input Monitoring and system audio access when prompted. Start playback and pick a palette in **Settings → Themes**. Use **Test colors** for a short preview even when playback is silent.
 
 ## Changing connections

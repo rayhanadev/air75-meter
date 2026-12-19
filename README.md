@@ -20,7 +20,7 @@ You need an **Air75 V3 with an ANSI layout and firmware 2.0.2.8**, an Apple sili
 > This is an unofficial, experimental firmware patch. Installing it on the wrong keyboard or interrupting the update can leave the keyboard unusable. Check the model and layout, back up your settings, and read the [hardware guide](docs/HARDWARE.md) before flashing.
 
 1. Download the `arm64.zip` from the [latest release](https://github.com/rayhanadev/air75-meter/releases/latest). Unzip it, move **Air75 Meter** to Applications, and open it.
-2. Connect the keyboard by USB in wired mode. Click the waveform in the menu bar and open **Settings → Firmware**. Follow the [installation steps](docs/HARDWARE.md#install-the-meter) for **Meter + themes**.
+2. Connect the keyboard by USB in wired mode. Click the waveform in the menu bar and open **Settings → Firmware**. Select **Air75 Meter** and follow the [installation steps](docs/HARDWARE.md#install-the-meter).
 3. Stay wired or switch to a paired Bluetooth slot with **Fn + 1**, **Fn + 2**, or **Fn + 3**. Turn off Caps Lock and play a song.
 
 The menu bar panel shows the active connection. Caps Lock pauses both meters so the keyboard can show its usual indicator. Turn it off to resume. The 2.4 GHz receiver is currently unsupported.

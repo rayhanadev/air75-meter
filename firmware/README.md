@@ -30,7 +30,7 @@ AIR75_STOCK="$PWD/new.bin" AIR75_PATCHED="$PWD/voice.bin" \
 | Image | SHA-256 |
 | --- | --- |
 | NuPhy 2.0.2.8 ANSI, `new.bin` | `a5a0450dc2a6cf2d5e4906264f4c0fce00c5d1e053d763e1822c485d1ab256f0` |
-| Meter with themes, `voice.bin` | `4ed004a0f2468bf064327294ac96409dae6a2105e6184f31e1961d7a93c5942d` |
+| Air75 Meter, `voice.bin` | `4ed004a0f2468bf064327294ac96409dae6a2105e6184f31e1961d7a93c5942d` |
 
 The emulator checks boot initialization, register preservation, stereo and microphone frames, theme changes and status indicator priority. It exercises both USB control interfaces and switches between USB and Bluetooth in both directions. These tests stop at the LED buffer. The installer tests use simulated USB replies. The app requires a successful wired check, confirms the device again on the same port and verifies the image before erasing. It cannot independently verify the installed firmware’s full hash or distinguish every physical layout.
 

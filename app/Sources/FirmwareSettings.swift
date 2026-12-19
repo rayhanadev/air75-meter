@@ -9,7 +9,7 @@ struct FirmwareSettings: View {
     @State private var backedUp = false
     @State private var confirm = false
 
-    private var action: String { restore ? "Restore NuPhy firmware" : "Install meter firmware" }
+    private var action: String { restore ? "Restore NuPhy firmware" : "Install Air75 Meter firmware" }
     private var configurable: Bool { installer.state == .idle || installer.state == .failed }
 
     var body: some View {
@@ -26,7 +26,7 @@ struct FirmwareSettings: View {
                 }
                 if installer.state != .success && !installer.writing {
                     Picker("Firmware", selection: $restore) {
-                        Text("Meter + themes").tag(false)
+                        Text("Air75 Meter").tag(false)
                         Text("NuPhy original").tag(true)
                     }
                     .pickerStyle(.segmented).labelsHidden()
