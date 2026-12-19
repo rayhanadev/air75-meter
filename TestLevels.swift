@@ -51,6 +51,37 @@ struct TestLevels {
         precondition(hist[10] > 0 && hist[10] < 190 && hist.filter({$0>0}).count >= 4)
         precondition(bright.update(0,elapsed:1,gain:0,output:loud,range:tracking) == 0)
         print("PASS dynamic range, stereo calibration, output attenuation and silence")
+        let stereo = StereoLevels(left:10, right:6)
+        let mic = StereoLevels(left:8,right:8,microphone:true)
+        for (a,b) in [(stereo,mic),(mic,stereo)] {
+            var change = SourceHandoff()
+            precondition(change.frame(a,at:0,enabled:true) == a)
+            var trace = [StereoLevels]()
+            for i in 0..<13 {
+                trace.append(change.frame(b,at:1 + Double(i)*0.042,enabled:true))
+            }
+            precondition(trace.first == a && trace.last == b)
+            let old = trace.prefix(while: { $0.microphone == a.microphone })
+            let new = trace.dropFirst(old.count)
+            precondition(old.count >= 4 && new.count >= 4)
+            precondition(old.last!.left <= 2 && new.first!.left <= 2)
+            for (l,r) in zip(old,old.dropFirst()) {
+                precondition(l.left >= r.left && l.right >= r.right)
+            }
+            for (l,r) in zip(new,new.dropFirst()) {
+                precondition(l.left <= r.left && l.right <= r.right)
+            }
+            print("Source change",trace.map { ($0.microphone ? "voice" : "music") + String($0.left) })
+            _ = change.frame(a,at:2,enabled:true)
+            let halfway = change.frame(a,at:2.12,enabled:true)
+            let reverse = change.frame(b,at:2.13,enabled:true)
+            precondition(abs(halfway.left-reverse.left) <= 1)
+            precondition(change.frame(b,at:2.5,enabled:true) == b)
+            precondition(change.frame(a,at:3.0,enabled:false) == a)
+            change.reset()
+            precondition(change.frame(b,at:4.0,enabled:true) == b)
+        }
+        print("PASS both handoffs, interruption, instant mode and reset")
         meter_simulate()
         let x = meter_take()
         precondition((x >> 32) > 710_000 && UInt32(truncatingIfNeeded:x) == 0 && meter_take() == 0)

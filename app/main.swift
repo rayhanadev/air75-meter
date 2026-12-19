@@ -31,6 +31,12 @@ private final class Controller: ObservableObject {
             engine.setGain(newValue)
         }
     }
+    @Published var smooth = defaults.object(forKey: "smooth") as? Bool ?? true {
+        didSet {
+            defaults.set(smooth, forKey:"smooth")
+            engine.setSmooth(smooth)
+        }
+    }
     @Published var followMic = defaults.bool(forKey: "followMic") {
         didSet {
             defaults.set(followMic, forKey: "followMic")
@@ -58,6 +64,7 @@ private final class Controller: ObservableObject {
         engine.onUpdate = { [weak self] reading in self?.reading = reading }
         engine.setAutoRange(autoRange)
         engine.setGain(musicGain)
+        engine.setSmooth(smooth)
         engine.setMicGain(micGain)
         engine.setMicrophone(followMic)
         engine.start()
@@ -206,6 +213,9 @@ private struct Preferences: View {
                         .foregroundStyle(live ? mint : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     GainControl(label: "Mic sensitivity", gain: $controller.micGain)
+                    Toggle(isOn: $controller.smooth) {
+                        Text("Smooth transitions").frame(maxWidth: .infinity, alignment: .leading)
+                    }.help("Ease the bars back before changing direction.")
                 }
             }
             Toggle(isOn: Binding(

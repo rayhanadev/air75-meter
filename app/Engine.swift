@@ -14,6 +14,8 @@ final class MeterEngine {
     private var autoRange = true
     private var range = MusicRange()
     private var followMic = false
+    private var handoff = SourceHandoff()
+    private var smooth = true
     private let mic = MicMeter()
     private var tapping = false, failed = false
     private var route: OutputRoute?
@@ -53,12 +55,14 @@ final class MeterEngine {
             if !enabled { mic.stop() }
         }
     }
+    func setSmooth(_ enabled: Bool) { queue.async { [self] in smooth = enabled } }
     func setMicGain(_ db: Double) {
         queue.async { [self] in mic.gain = min(12,max(-12,db)) }
     }
 
     private func stopCapture() {
         if tapping { meter_end(); tapping = false }
+        handoff.reset()
         route = nil
         range = MusicRange()
         left = Envelope()
@@ -107,7 +111,20 @@ final class MeterEngine {
         let voice = mic.update(enabled:followMic, now:now)
         value.micStatus = voice.status
         if voice.inUse {
-            if tapping { stopCapture() }
+            // Keep a running playback tap warm so returning to it doesn't
+            // introduce a gap. Drain it to avoid replaying old transients.
+            if tapping {
+                let pair = meter_take()
+                if autoRange {
+                    let l = UInt32(truncatingIfNeeded:pair)
+                    let r = UInt32(truncatingIfNeeded:pair >> 32)
+                    range.observe(max(l,r),elapsed:max(0,now-lastTick))
+                }
+                lastTick = now
+                left = Envelope()
+                right = Envelope()
+                lastSignal = 0
+            }
             value.left = voice.level
             value.right = voice.level
             value.microphone = true
@@ -116,10 +133,7 @@ final class MeterEngine {
             send(value, now:now)
             return
         }
-        if previous?.microphone == true {
-            _ = keyboard.display(StereoLevels(), now:now)
-            nextRouteTry = 0
-        }
+        if handoff.visible?.microphone == true { nextRouteTry = 0 }
         let current = OutputRoute.currentID
         if let prior = route, prior.id != current || prior.rate != OutputRoute.rate(for: current) {
             // Release the old route before the new device can generate a frame.
@@ -187,11 +201,20 @@ final class MeterEngine {
             description = String(format:"Output gain %+.0f dB",max(a.db,b.db))
         }
         value.status = "\(route.name)  ·  \(description)"
-        send(value, now:now)
+        send(value, now:now, muteMusic:a.muted && b.muted)
     }
 
-    private func send(_ value: MeterReading, now: Double) {
-        let levels = StereoLevels(left:value.left, right:value.right, microphone:value.microphone)
+    private func send(_ target: MeterReading, now: Double, muteMusic: Bool = false) {
+        let requested = StereoLevels(left:target.left, right:target.right, microphone:target.microphone)
+        let immediate = muteMusic && handoff.visible?.microphone != true
+        let levels = handoff.frame(requested, at:now, enabled:smooth && !immediate)
+        var value = target
+        value.left = levels.left
+        value.right = levels.right
+        value.microphone = levels.microphone
+        if levels.microphone != target.microphone {
+            value.status = target.microphone ? "Switching to microphone…" : "Returning to music…"
+        }
         if !keyboard.display(levels, now: now) {
             nextTry = now + 1.5
             mic.stop()

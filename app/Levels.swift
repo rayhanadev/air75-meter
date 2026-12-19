@@ -102,3 +102,58 @@ struct Envelope {
         return Self.thresholds.firstIndex(where: { db + output.db < $0 }) ?? 10
     }
 }
+
+// Only the direction change is eased. The active meter continues to use the
+// live envelopes, including the device gain and immediate mute above.
+struct SourceHandoff {
+    private(set) var visible: StereoLevels?
+    private var origin = StereoLevels()
+    private var targetMic = false
+    private var start = 0.0
+    private var leaving = 0.0
+    private var moving = false
+    private var arrival: Double?
+
+    mutating func frame(_ target: StereoLevels, at now: Double, enabled: Bool) -> StereoLevels {
+        guard enabled, let prior = visible else {
+            visible = target
+            moving = false
+            return target
+        }
+        if (moving ? targetMic : prior.microphone) != target.microphone {
+            targetMic = target.microphone
+            origin = prior
+            start = now
+            arrival = nil
+            // If a call toggles rapidly, reverse course from the actual
+            // displayed height. Never flash a previous full-height frame.
+            leaving = origin.microphone == targetMic ? 0 : min(0.210, 0.042 * Double(max(origin.left,origin.right)))
+            moving = true
+        }
+        guard moving else { visible = target; return target }
+        let t = max(0,now - start)
+        func blend(_ a: Int, _ b: Int, _ p: Double) -> Int {
+            let x = min(1,max(0,p))
+            let ease = x * x * (3 - 2 * x)
+            return Int((Double(a) + Double(b-a) * ease).rounded())
+        }
+        var result = target
+        if t + 0.002 < leaving {
+            result = origin
+            result.left = blend(origin.left,0,t / leaving)
+            result.right = blend(origin.right,0,t / leaving)
+        } else {
+            let from = origin.microphone == targetMic ? origin : StereoLevels()
+            let began = arrival ?? now
+            arrival = began
+            let progress = (now - began + 0.035) / 0.210
+            result.left = blend(from.left,target.left,progress)
+            result.right = blend(from.right,target.right,progress)
+            if progress >= 1 { moving = false }
+        }
+        visible = result
+        return result
+    }
+
+    mutating func reset() { self = SourceHandoff() }
+}
