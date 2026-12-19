@@ -3,6 +3,7 @@
 set +x
 set -euo pipefail
 umask 077
+[[ -z "${GITHUB_ACTIONS:-}" ]] || { echo "Run this on a local Mac." >&2; exit 1; }
 : "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID to your Apple Developer team}"
 : "${NOTARY_PROFILE:?Set NOTARY_PROFILE to a notarytool Keychain profile}"
 out="${1:?Pass a fresh release directory}"

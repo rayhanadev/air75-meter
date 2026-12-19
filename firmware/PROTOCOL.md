@@ -1,6 +1,6 @@
-# Air75 V3 ANSI voice meter
+# Air75 V3 ANSI meter protocol
 
-This patch targets the 2.0.2.8 application. The two hooks start at file offsets `0x116d2` and `0x138ec`. The 692-byte addition uses the same final 4 KiB erase block as the stock image. The decoder uses existing volatile LED state. Sending level changes does not write persistent settings.
+This patch targets the 2.0.2.8 application. The two hooks start at file offsets `0x116d2` and `0x138ec`. The 1,056-byte addition uses the same final 4 KiB erase block as the stock image. The decoder uses existing volatile LED state. Sending level changes does not write persistent settings.
 
 ## Bluetooth LED output
 
@@ -14,18 +14,17 @@ Use output report 6 with Caps Lock off. For a code `n` between 0 and 111, comput
 | One pixel at index 0–19 | `111`, then `10 + index` |
 | Start voice mode at height 0–10 | `111`, then `30 + height` |
 | Change voice height | `30 + height` |
+| Select a theme | `111`, then `41 + theme ID`, then a complete level frame |
 | End voice mode and clear bars | `0` |
 
 Voice height zero leaves the decoder in voice mode. Send code zero before resuming stereo because the voice codes 30–40 overlap ordinary stereo commands. On reconnect or interrupted prefix, resynchronize with an ordinary indicator byte such as raw `0x00` before the next sequence. Send the original ordinary indicator state when releasing the keyboard. Hardware status effects can temporarily interrupt the display.
 
-Indices 0–9 correspond to matrix positions 84–93, left top to bottom. Indices 10–19 correspond to positions 94–103, right top to bottom. Voice starts teal at the top and fills down through green and gold to red. Music uses the same colors starting at the bottom.
+Indices 0–9 correspond to matrix positions 84–93, left top to bottom. Indices 10–19 correspond to positions 94–103, right top to bottom. Music uses the palette from the bottom up. Voice uses it from the top down.
 
-## Offline validation
+## Themes
 
-Place the stock image beside these scripts as `new.bin`. The validation script writes `voice.bin` after passing its checks. No script below accesses the keyboard.
+IDs 0 through 9 select Classic, Sunset, Vignette, Dusk, Spectrum, Spotlight, Amber, Aurora, Raycast Red and Ember in that order. Each row in [palettes.inc](src/palettes.inc) contains ten RGB triples, from quiet to loud. The firmware scales channels by the side brightness and leaves key LEDs alone.
 
-```sh
-uv run --python 3.13 check.py new.bin
-uv run --python 3.13 --with unicorn==2.1.4 validate.py new.bin
-uv run --python 3.13 --with unicorn==2.1.4 background.py
-```
+Selection is volatile. A theme command exits microphone mode, so follow it with a full level sequence including any required prefix. Ordinary indicator reports, including Caps Lock, reset the theme to Classic. Reapply a non-default theme on reconnect and after an indicator reset.
+
+See [offline validation](README.md) for the emulator and packet tests.

@@ -1,0 +1,12 @@
+[package]
+name = "air75_usb"
+version = "0.1.0"
+edition = "2024"
+license-file = "../../LICENSE"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+hidapi = "=2.6.7"

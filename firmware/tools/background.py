@@ -1,11 +1,14 @@
-"""Check settled side-light render output before, between and after the two LED packets."""
+"""Check the idle background between packets and after the app releases control."""
+
+if not __debug__:
+    raise SystemExit("Firmware validation requires assertions. Run without -O.")
 
 from check import *
 
 image = Path("voice.bin").read_bytes()
 assert (
     hashlib.sha256(image).hexdigest()
-    == "b3f6723e3e1aba8e62b38f6d33448c8058fda4d3a52961008d880e64d292f663"
+    == "8c144ab4ae3ec05ad8a8214c319d00179243b9bb341782666c2dccf77088ddd5"
 )
 for cleanup in (0, 1):
     for brightness, rgb in [(26, (150, 0, 255)), (26, (0, 0, 0)), (100, (0, 0, 0))]:
@@ -41,6 +44,18 @@ for cleanup in (0, 1):
             ]
         assert picture(0x20) == bytes(60)
         assert picture(0) == bg
+        for theme in range(10):
+            assert picture(0xFD) == bg
+            code = 16 + 41 + theme
+            assert picture(((code & 126) << 1) | (code & 1)) == bg
+            # Select both full bars and check the physical order reverses
+            # when switching directly from playback to full voice.
+            full = picture(0xFC)
+            assert full[:30] == full[30:] and full != bytes(60)
+            assert picture(0xFD) == bg
+            flipped = b"".join(full[i : i + 3] for i in range(27, -1, -3))
+            assert picture(0x70) == flipped * 2
+            assert picture(0) == bg and b.get(-0x418) == 0
         print(
             "PASS interim and idle RGB",
             list(bg[:3]),

@@ -2,6 +2,12 @@ import Foundation
 @main
 struct TestLevels {
     static func main() {
+        for theme in 0..<10 {
+            let bytes = StereoLevels.selectTheme(theme)
+            precondition(bytes == [0xfd, StereoLevels.pack(41 + theme)])
+            precondition(bytes.allSatisfy { $0 & 2 == 0 })
+        }
+        print("PASS ten theme selectors with Caps Lock clear")
         var seen = Set<[UInt8]>()
         for l in 0...10 {
             for r in 0...10 {

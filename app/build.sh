@@ -10,13 +10,19 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 target=arm64-apple-macosx14.2
+export MACOSX_DEPLOYMENT_TARGET=14.2
+usb=../firmware/usb
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=~"
+export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=~"
+cargo build --locked --release --manifest-path "$usb/Cargo.toml" --lib --target-dir "$tmp/usb"
+
 for src in AudioTap AudioLevels; do
-  xcrun clang -target "$target" -fobjc-arc -O2 -c "$src.m" -o "$tmp/$src.o"
+  xcrun clang -target "$target" -fobjc-arc -O2 -c "Sources/$src.m" -o "$tmp/$src.o"
 done
 xcrun swiftc -swift-version 5 -parse-as-library -O -target "$target" \
-    -import-objc-header AudioLevels.h ./*.swift "$tmp"/*.o \
+    -import-objc-header Sources/Bridge.h Sources/*.swift "$tmp"/*.o "$tmp/usb/release/libair75_usb.a" \
     -framework Foundation -framework AppKit -framework SwiftUI -framework CoreAudio \
-    -framework IOKit -framework CoreGraphics -framework ServiceManagement -framework AudioToolbox -framework AVFoundation -o "$tmp/Air75Meter"
+    -liconv -framework CoreFoundation -framework IOKit -framework CoreGraphics -framework ServiceManagement -framework AudioToolbox -framework AVFoundation -o "$tmp/Air75Meter"
 mkdir "$tmp/Meter.iconset"
 xcrun swift - "$tmp/Meter.iconset" <<'ICON'
 import AppKit
@@ -53,8 +59,16 @@ ICON
 iconutil -c icns "$tmp/Meter.iconset" -o "$tmp/Meter.icns"
 stage="$tmp/Air75 Meter.app"
 mkdir -p "$stage/Contents/MacOS" "$stage/Contents/Resources"
-cp -X Info.plist "$stage/Contents/"
-cp -X LICENSE-kbvu.txt "$tmp/Meter.icns" "$stage/Contents/Resources/"
+python3 - ../firmware/src/palettes.inc "$stage/Contents/Resources/Palettes.rgb" <<'PALETTES'
+import pathlib, sys
+lines = pathlib.Path(sys.argv[1]).read_text().splitlines()
+values = [[int(n) for n in row.split("#")[0].strip().removeprefix(".byte ").split(",")] for row in lines]
+if len(values) != 10 or any(len(row) != 30 or min(row) < 0 or max(row) > 127 for row in values):
+    raise SystemExit("Invalid meter colors")
+pathlib.Path(sys.argv[2]).write_bytes(bytes(v for row in values for v in row))
+PALETTES
+cp -X Resources/Info.plist "$stage/Contents/"
+cp -X ../LICENSE Resources/*.txt "$usb/NOTICE.txt" "$tmp/Meter.icns" "$stage/Contents/Resources/"
 mv "$tmp/Air75Meter" "$stage/Contents/MacOS/Air75Meter"
 codesign --force --timestamp=none --sign "${AIR75_SIGN_IDENTITY:--}" "$stage"
 codesign --verify --strict "$stage"

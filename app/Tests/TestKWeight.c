@@ -1,7 +1,7 @@
 // No devices. Run with clang -O2 TestKWeight.c -lm -o /tmp/testk && /tmp/testk
 #include <assert.h>
 #include <stdio.h>
-#include "app/AudioLevels.m"
+#include "../Sources/AudioLevels.m"
 int kbvu_capture_start(uint32_t id, void *ctx, kbvu_capture **capture, char *err, size_t len) {
     assert(id == 42);
     return -42;

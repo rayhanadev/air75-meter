@@ -1,4 +1,4 @@
-"""Compare the exact voice image with stock firmware in the RV32IMC emulator."""
+"""Compare the exact themed meter image with stock in the RV32IMC emulator."""
 
 if not __debug__:
     raise SystemExit("Firmware validation requires assertions. Run without -O.")
@@ -6,7 +6,7 @@ from check import *
 from unicorn import UC_HOOK_MEM_WRITE
 from unicorn.riscv_const import UC_RISCV_REG_TP as TP
 
-PIN = "b3f6723e3e1aba8e62b38f6d33448c8058fda4d3a52961008d880e64d292f663"
+PIN = "8c144ab4ae3ec05ad8a8214c319d00179243b9bb341782666c2dccf77088ddd5"
 firmware = read_file(Path(sys.argv[1]))
 ov = assemble()
 image = (
@@ -17,9 +17,9 @@ image = (
     + firmware[0x138F0:]
     + ov[END:]
 )
-assert len(image) == 363984 and hashlib.sha256(image).hexdigest() == PIN
+assert len(image) == 364348 and hashlib.sha256(image).hexdigest() == PIN
 assert (len(image) - 1) // 4096 == (END - 1) // 4096 and len(image) % 4 == 0
-assert BASE + len(image) < 0x6C000 and (len(image) - END) == 692
+assert BASE + len(image) < 0x6C000 and (len(image) - END) == 1056
 assert (
     image[:HOOK] == firmware[:HOOK]
     and image[HOOK + 4 : 0x138EC] == firmware[HOOK + 4 : 0x138EC]
@@ -58,10 +58,10 @@ print(
 )
 assert (
     firmware[0x138EC:0x138F0].hex() == "6f90302f"
-    and image[0x138EC:0x138F0].hex() == "6f50e448"
+    and image[0x138EC:0x138F0].hex() == "6f50a45b"
 )
-print("PASS two four-byte edits, 692 bytes appended, no additional 4 KiB erase blocks.")
-gradient = [
+print("PASS two four-byte edits, 1056 bytes appended, no additional 4 KiB erase blocks.")
+classic = [
     (0, 95, 80),
     (0, 103, 72),
     (0, 110, 57),
@@ -73,6 +73,28 @@ gradient = [
     (127, 25, 0),
     (127, 0, 4),
 ]
+
+def read_palettes():
+    rows = []
+    for line in (Path(__file__).resolve().parents[1] / "src/palettes.inc").read_text().splitlines():
+        body = line.partition("#")[0].strip()
+        if not body:
+            continue
+        assert body.startswith(".byte ")
+        values = [int(channel) for channel in body[6:].split(",")]
+        assert len(values) == 30 and all(0 <= c <= 127 for c in values)
+        rows.append(list(struct.iter_unpack("BBB", bytes(values))))
+    assert len(rows) == 10 and rows[0] == classic
+    assert len(set(map(tuple, rows))) == len(rows)
+    return rows
+
+
+palettes = read_palettes()
+
+
+def palette_bits(index):
+    # Index bits skip the physical Caps Lock indicator.
+    return ((index & 14) << 1) | (index & 1)
 
 
 def code(p):
@@ -87,7 +109,7 @@ def pair(l, r):
     return [code(110 if l == 10 else l * 11 + r)]
 
 
-def expect(l, r, level, single=None):
+def expect(l, r, level, single=None, gradient=classic):
     return bytes(
         round(c * min(level, 100) // 100)
         if j == single or (10 - j % 10) <= (l if j < 10 else r)
@@ -97,7 +119,7 @@ def expect(l, r, level, single=None):
     )
 
 
-def voice(height, level):
+def voice(height, level, gradient=classic):
     # Physical indices 84 and 94 are at the top of the two bars.
     strip = bytes(
         c * min(level, 100) // 100 if j < height else 0
@@ -192,6 +214,59 @@ for cleanup in [0, 1]:
     print(
         "PASS all 121 stereo combinations and 20 single LED positions across six modes"
     )
+    # Verify the exact colors from the source table, including the extended
+    # stereo prefix, the one-report microphone fast path and height zero.
+    for index, palette in enumerate(palettes):
+        theme = [253, code(41 + index)]
+        bits = palette_bits(index)
+        frame(dut, theme)
+        assert dut.get(-0x418) == 0x40 | bits
+        for brightness in (100, 26):
+            dut.put(0x52A, brightness)
+            for l in range(11):
+                for r in range(11):
+                    reports = pair(l, r)
+                    actual = frame(dut, reports)
+                    assert actual == expect(l, r, brightness, gradient=palette)
+                    assert dut.get(-0x418) == (0x40 if len(reports) > 1 else 0x20) | bits
+            for pixel in range(20):
+                assert frame(dut, [253, code(10 + pixel)]) == expect(
+                    0, 0, brightness, pixel, palette
+                )
+            for h in range(11):
+                assert frame(dut, [253, code(30 + h)]) == voice(h, brightness, palette)
+                for next_h in range(11):
+                    assert frame(dut, [code(30 + next_h)]) == voice(
+                        next_h, brightness, palette
+                    )
+                    assert dut.get(-0x418) == 0x80 | bits
+                    assert frame(dut, [code(30 + h)]) == voice(h, brightness, palette)
+            assert frame(dut, [code(0)]) == bytes(60)
+            assert frame(dut, [code(40)]) == expect(3, 7, brightness, gradient=palette)
+            # Repeated prefix when the prior payload was lost.
+            assert frame(dut, [253, 253, code(38)]) == voice(8, brightness, palette)
+        # Every palette can replace any other one, including from voice mode.
+        for other, colors in enumerate(palettes):
+            frame(dut, theme + [253, code(35)])
+            assert frame(dut, [253, code(41 + other), code(110)]) == expect(
+                10, 10, brightness, gradient=colors
+            )
+        for reset in (0, 2, 0x11, 0x1D, 0xFF):
+            frame(dut, theme + [reset])
+            assert dut.get(-0x418) == reset
+            assert frame(dut, [code(110)]) == expect(10, 10, brightness)
+            assert dut.get(-0x418) == 0x20
+    print("PASS all 10 palettes, stereo heights, pixels, mic transitions, theme changes and resets")
+    # Invalid state must never index beyond the ten RGB rows.
+    for invalid in range(10, 16):
+        for mode in (0x20, 0x40, 0x60, 0x80):
+            frame(dut, [code(110)])
+            dut.put(-0x418, mode | palette_bits(invalid))
+            dut.frame()
+            assert 0x1099C in dut.routes
+            assert frame(dut, [code(110)]) == expect(10, 10, brightness)
+            assert dut.get(-0x418) == 0x20
+    print("PASS invalid palette fallback and recovery in all decoder states")
     ref, keys = seeded_board(firmware, None, cleanup)
     dut2, _ = seeded_board(image, None, cleanup)
     for c in range(256):
@@ -211,7 +286,7 @@ for cleanup in [0, 1]:
         (0x80, [253, code(35)]),
     ]:
         for c in range(256):
-            for v in setup:
+            for v in [0] + setup:
                 assert dut2.report(v) == 0
             assert dut2.get(-0x418) == state
             result = frame(dut2, [c])
@@ -241,6 +316,8 @@ for cleanup in [0, 1]:
                     elif n < 30:
                         assert result == expect(0, 0, 60, n - 10)
                     else:
+                        if 41 <= n <= 50:
+                            expected |= palette_bits(n - 41)
                         assert result == frame(ref, [c])
                 else:
                     expected = 0x20
@@ -259,6 +336,9 @@ for cleanup in [0, 1]:
             0x80,
             0xFD,
             0xA1,
+            0xFD,
+            code(50),
+            code(110),
             0xFD,
             code(30),
             code(35),
@@ -290,6 +370,7 @@ for cleanup in [0, 1]:
         ref, keys = seeded_board(firmware, None, cleanup)
         test, _ = seeded_board(image, None, cleanup)
         for board in (test, ref):
+            assert board.report(253) == board.report(code(50)) == 0
             assert board.report(253) == board.report(code(5 + 30)) == 0
             if addr == -0x590:
                 board.put(-0x58C, word(board.time))
@@ -297,7 +378,7 @@ for cleanup in [0, 1]:
         view = test.frame()
         assert view == ref.frame() and view[:252] == keys and test.routes == ref.routes
     print("PASS stock priority with voice active,", len(guards), "state checks")
-print("PASS exact voice image", PIN)
+print("PASS exact themed meter image", PIN)
 destination = Path("voice.bin")
 if not destination.exists() or destination.read_bytes() != image:
     destination.write_bytes(image)

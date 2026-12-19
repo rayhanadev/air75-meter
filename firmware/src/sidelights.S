@@ -101,6 +101,12 @@ vu:
     andi a4,a5,2
     bnez a4,fall
     lbu a4,-0x418(gp)
+    # Bits 0 and 2..4 carry a four-bit palette index. Reject unknown
+    # palettes and keep bit 1 in the state check to exclude Caps Lock.
+    andi a1,a4,0x1d
+    li a3,0x11
+    bltu a3,a1,fall
+    andi a4,a4,0xe2
     li a3,0x20
     beq a4,a3,ready
     li a3,0x40
@@ -176,6 +182,11 @@ pixel:
 draw:
     # Inline in 0x11522. Only registers already saved by the parent are used.
     # No nested frame. Use the same driver state and pixel path as stock.
+    andi a4,a1,1
+    srli a1,a1,1
+    or a1,a1,a4
+    li s4,30
+    mul s4,s4,a1
     jal ra,driver_ready
     lbu s3,0x52a(gp)
     li a5,100
@@ -183,11 +194,12 @@ draw:
     mv s3,a5
 clamped:
     li s0,84
+    jal s5,palette
+    # Each row is ten RGB triples, first lit segment through peak.
+    .include "palettes.inc"
+palette:
+    add s5,s5,s4
     li s4,10
-    jal s5,column
-    # Bottom to top. Teal through green, gold and peak red.
-    .byte 0,95,80, 0,103,72, 0,110,57, 0,112,35, 8,116,15
-    .byte 42,116,0, 96,94,0, 122,62,0, 127,25,0, 127,0,4
 column:
     # s4 counts 10..1 in physical order, from the top of each strip.
     # In voice mode invert the gradient index AND the threshold.
@@ -241,29 +253,59 @@ receive:
     bltu a0,a5,normal
     andi a4,a0,2
     bnez a4,normal
+    # An ordinary indicator (including any Caps Lock byte) cancels the
+    # palette. Carry the old index only for a valid meter decoder state.
+    lbu a4,-0x418(gp)
+    li a2,0
+    andi a3,a4,0xe2
+    andi a5,a3,2
+    bnez a5,reset
+    beqz a3,reset
+    li a5,0x80
+    bltu a5,a3,reset
+    andi a4,a4,0x1d
+    li a5,0x11
+    bltu a5,a4,reset
+    mv a2,a4
+    j tagged
+reset:
+    li a3,0
+tagged:
     li a4,253
     beq a0,a4,prefix
-    lbu a4,-0x418(gp)
-    # Packed 30..40 span 0x5c..0x70 with bit 1 clear. Other messages
-    # unconditionally leave mic mode, including packed 0 (blank stereo).
-    addi a5,a0,-0x5c
-    li a3,0x14
-    bltu a3,a5,standard
-    li a5,0x60
-    beq a4,a5,voice
-    li a5,0x80
-    bne a4,a5,standard
+    # Unpack the incoming byte once for the two special code ranges.
+    andi a4,a0,1
+    srli a5,a0,1
+    or a5,a5,a4
+    addi a5,a5,-46
+    li a4,10
+    bltu a4,a5,standard
+    li a4,0x60
+    beq a3,a4,voice
+    li a4,0x80
+    bne a3,a4,standard
 voice:
     li a0,0x80
-    j normal
+    j save
 standard:
     li a0,0x20
-    li a5,0x60
-    bne a4,a5,normal
+    li a4,0x60
+    bne a3,a4,save
     li a0,0x40
-    j normal
+    # Extended codes 41..50 select a palette. Repack around bit 1 so
+    # the stock indicator code never sees Caps set by a meter command.
+    addi a5,a5,-11
+    li a4,9
+    bltu a4,a5,save
+    andi a2,a5,1
+    andi a5,a5,-2
+    slli a5,a5,1
+    or a2,a2,a5
+    j save
 prefix:
     li a0,0x60
+save:
+    or a0,a0,a2
 normal:
     j store_led
 .balign 4,0

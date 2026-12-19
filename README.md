@@ -1,52 +1,34 @@
 # Air75 Meter
 
-[![macOS CI](https://github.com/rayhanadev/air75-meter/actions/workflows/ci.yml/badge.svg)](https://github.com/rayhanadev/air75-meter/actions/workflows/ci.yml)
+Turn the two sidelights on a NuPhy Air75 V3 into live audio meters. A small macOS menu bar app drives the lights over Bluetooth.
 
-A macOS menu bar app that turns the two LED strips on a NuPhy Air75 V3 into stereo meters over Bluetooth.
+[Download for Mac](https://github.com/rayhanadev/air75-meter/releases/latest) · [Keyboard setup](docs/HARDWARE.md) · [Build from source](app/README.md)
 
-Music rises from the bottom. When another app uses your microphone, both bars fill from the top with your voice level. Closing the controls keeps the meter running.
+![Music rises independently on the left and right. Both bars descend together for the microphone.](docs/meters.svg)
 
-![Stereo playback grows from the bottom. The microphone fills both bars from the top.](docs/meters.svg)
+- **Stereo playback** follows your Mac’s audio output, including volume and mute where supported.
+- **Follow microphone** switches both bars to your voice when another app uses the mic.
+- **Ten color themes** change the sidelights while leaving your key backlight alone.
 
-**Requires Apple silicon, macOS 14.2 or later, and an Air75 V3 ANSI with the matching firmware patch.** The app and firmware are experimental. The app never installs firmware, and the source tree contains no NuPhy binaries.
+## Get started
 
-## Build
+You’ll need an **Air75 V3 ANSI on firmware 2.0.2.8**, an Apple silicon Mac running macOS 14.2 or later, and a USB data cable for setup.
 
-With Xcode or its command line tools installed, run these commands at the root of the repository.
+> [!WARNING]
+> The meter requires an experimental firmware patch. An interrupted update or the wrong keyboard can leave the board unusable. Back up your settings and read the [hardware guide](docs/HARDWARE.md) first.
 
-```sh
-bash test.sh
-bash app/build.sh "$PWD/build/Air75 Meter.app"
-```
+1. Download the `arm64.zip` from [Releases](https://github.com/rayhanadev/air75-meter/releases/latest), unzip it, and move **Air75 Meter** to Applications.
+2. Open the app and click the waveform in the menu bar. In **Settings → Firmware**, check the wired keyboard and install **Meter + themes**.
+3. Switch back to Bluetooth, turn off Caps Lock, and play some music. Pick a palette in **Settings → Themes**.
 
-Move the resulting app to Applications. Open it and click the waveform icon in the menu bar. Select **Open at Login** to start silently each time you sign in.
+Allow Input Monitoring for keyboard access and system audio recording for playback. Microphone access is optional. Audio is processed on your Mac and never saved.
 
-## Tune the bars
+## Contributing
 
-With **Auto range for music** on, the app learns the loudest moments over about ten seconds. The same curve applies to both channels, so stereo differences stay visible. **Music trim** adjusts the display. Raise it if strong beats rarely light the tenth LED, or lower it if the bars stay red. Turn off Auto range for a fixed sensitivity scale.
+Bug reports and pull requests are welcome. Start with the [Mac app](app/README.md), [firmware](firmware/README.md), or [release guide](docs/RELEASING.md). For hardware issues, include your keyboard revision, layout, firmware version, and macOS version.
 
-Each channel uses K-weighting and a fast 25 ms RMS envelope. The app then applies the default device’s reported output gain. Mute and zero volume clear the music bars immediately. External amplifier controls and headphone sensitivity can affect perceived loudness independently of the Mac.
+## Credits and license
 
-**Follow microphone** adds an independent mic sensitivity control. **Smooth transitions** lets one meter recede before the other grows in the opposite direction. The full handoff takes about 0.4 seconds. A traditional [VU meter](https://aes.org/resources/audio-topics/loudness-project/learn-more/) responds over about 300 ms. This display keeps a faster response during music and uses the slower motion when sources change.
+Built on [kbvu](https://github.com/pda/kbvu)’s audio and keyboard research, with color palettes inspired by [Keylight](https://github.com/AmoabaKelvin/keylight).
 
-## Permissions
-
-- **Input Monitoring** lets macOS open the Bluetooth keyboard interface. The app checks Caps Lock and uses LED output report 6. It registers no keyboard event listeners.
-- **System Audio Recording Only** supplies the default playback stream. Stereo levels are measured on this Mac.
-- **Microphone** is optional. Turn on **Follow microphone** to request access when another process uses the default physical input. The app uses the input queue’s level meter. An app’s own mute button may leave its input stream open.
-
-Air75 Meter does not save audio or transmit it over the network. Only LED commands go to the keyboard.
-
-## Hardware
-
-Start with the [hardware guide](docs/HARDWARE.md). See the [Bluetooth protocol and offline firmware checks](firmware/PROTOCOL.md). The two instruction changes and added renderer target the exact NuPhy Air75 V3 ANSI 2.0.2.8 application. The keyboard reports the same version after patching. Using the wrong image or interrupting an update can disable the keyboard.
-
-## Development
-
-[macOS CI](.github/workflows/ci.yml) runs offline tests and creates an ad hoc build on pushes to `main` and pull requests. To distribute the app, use [the release guide](docs/RELEASING.md). A maintainer can export a Developer ID build from a Mac signed in to Xcode, notarize it with a Keychain profile, and attach the verified archives to a draft release. The optional GitHub Actions workflow uses a team App Store Connect API key for the same process.
-
-## Credits
-
-The Core Audio tap adapts Paul Annesley’s [kbvu](https://github.com/pda/kbvu) under its [MIT license](app/LICENSE-kbvu.txt). His [Air75 firmware notes](https://github.com/pda/kbvu/blob/1665af784f96757b579cea54a6dd2f71ec090606/docs/firmware-patch.md) informed the hardware work. The K-weighting parameters follow [libebur128](https://github.com/jiixyj/libebur128/blob/master/ebur128/ebur128.c).
-
-[MITNC-1.0](LICENSE) covers the original code in this project. NuPhy retains its rights to the factory firmware. This project is independent of NuPhy.
+[MITNC-1.0](LICENSE). Independent of NuPhy. The original NuPhy firmware is downloaded separately and remains NuPhy’s property.

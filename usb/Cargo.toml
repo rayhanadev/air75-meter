@@ -1,7 +1,0 @@
-[package]
-name="air75_read"
-version="0.1.0"
-license-file = "../LICENSE"
-edition="2024"
-[dependencies]
-hidapi="=2.6.7"

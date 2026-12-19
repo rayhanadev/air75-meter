@@ -11,6 +11,9 @@ final class BLEKeyboard {
     private var baseline: UInt8 = 0
     private var last: StereoLevels?
     private var lastSent = 0.0
+    var theme = 0
+    private var selectedTheme: Int?
+    private var lastSelection = 0.0
     private(set) var name = "Air75 V3"
     private(set) var problem = ""
     var connected: Bool { device != nil }
@@ -94,6 +97,7 @@ final class BLEKeyboard {
     }
 
     func releaseBars() {
+        selectedTheme = nil
         if last != nil {
             _ = write(baseline | (caps ? 2 : 0))
             last = nil
@@ -103,9 +107,19 @@ final class BLEKeyboard {
     func display(_ levels: StereoLevels, now: Double) -> Bool {
         // Never retransmit both parts of a steady extended peak. Reassert only
         // periodically in case macOS has refreshed its ordinary indicator byte.
-        guard last != levels || now - lastSent >= 1.5 else { return true }
+        let select = theme != selectedTheme || (theme != 0 && now - lastSelection >= 5)
+        guard select || last != levels || now - lastSent >= 1.5 else { return true }
         let resync = last == levels && levels.microphone && levels.left == 0 && now - lastSent >= 1.5
-        for byte in levels.transition(from:last, reselect:resync) {
+        // A palette selection leaves voice mode. Reselect the full frame afterward.
+        // Older firmware ignores the reserved selector and keeps its classic colors.
+        var packets = levels.transition(from: last, reselect: resync)
+        if select {
+            if theme != 0 || selectedTheme != nil {
+                packets = StereoLevels.selectTheme(theme) + levels.reports
+            }
+            lastSelection = now
+        }
+        for byte in packets {
             if caps { releaseBars(); return true }
             guard write(byte) else {
                 _ = write(baseline | (caps ? 2 : 0))
@@ -113,6 +127,7 @@ final class BLEKeyboard {
                 return false
             }
         }
+        selectedTheme = theme
         last = levels
         lastSent = now
         return true
@@ -120,6 +135,7 @@ final class BLEKeyboard {
 
     func close(restore: Bool = true) {
         if restore { releaseBars() }
+        selectedTheme = nil
         if let d = device { IOHIDDeviceClose(d,0) }
         last = nil
         device = nil

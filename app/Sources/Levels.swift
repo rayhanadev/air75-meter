@@ -22,6 +22,11 @@ struct StereoLevels: Equatable {
         precondition((0...111).contains(n))
         return UInt8(((16 + n) & 126) << 1 | (n & 1))
     }
+    static func selectTheme(_ id: Int) -> [UInt8] {
+        precondition((0...9).contains(id))
+        return [0xfd, pack(41 + id)]
+    }
+
     var reports: [UInt8] {
         precondition((0...10).contains(left) && (0...10).contains(right))
         if microphone {

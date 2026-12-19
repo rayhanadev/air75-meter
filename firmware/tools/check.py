@@ -205,7 +205,7 @@ class TestBoard:
         return bytes(self.u.mem_read(RAM + 0x7100, 312))
 
 
-PROGRAM = "7a5e8caecb75003d1df492ae048ded88ad4ae60891bf6a2fd06d6d3615534c0b"
+PROGRAM = "c39a0878a6f56e80b745b994985e54a03508a5a6c83261bbdac54494aa505351"
 COLORS = {
     0x11: ("red", (64, 0, 0), (64, 0, 0)),
     0x14: ("green", (0, 64, 0), (0, 64, 0)),
@@ -243,7 +243,9 @@ def assemble():
                 "-triple=riscv32",
                 "-mattr=+m,+c,-relax",
                 "-filetype=obj",
-                Path(__file__).with_name("sidelights.S"),
+                "-I",
+                Path(__file__).resolve().parents[1] / "src",
+                Path(__file__).resolve().parents[1] / "src/sidelights.S",
                 "-o",
                 obj,
             ],

@@ -16,6 +16,7 @@ final class MeterEngine {
     private var followMic = false
     private var handoff = SourceHandoff()
     private var smooth = true
+    private var previewStart: Double?
     private let mic = MicMeter()
     private var tapping = false, failed = false
     private var route: OutputRoute?
@@ -55,6 +56,14 @@ final class MeterEngine {
             if !enabled { mic.stop() }
         }
     }
+    func previewColors() {
+        queue.async { [self] in
+            guard source != nil, keyboard.connected, !keyboard.caps, !failed else { return }
+            previewStart = ProcessInfo.processInfo.systemUptime
+        }
+    }
+
+    func setTheme(_ id: Int) { queue.async { [self] in keyboard.theme = id } }
     func setSmooth(_ enabled: Bool) { queue.async { [self] in smooth = enabled } }
     func setMicGain(_ db: Double) {
         queue.async { [self] in mic.gain = min(12,max(-12,db)) }
@@ -63,6 +72,7 @@ final class MeterEngine {
     private func stopCapture() {
         if tapping { meter_end(); tapping = false }
         handoff.reset()
+        previewStart = nil
         route = nil
         range = MusicRange()
         left = Envelope()
@@ -215,7 +225,20 @@ final class MeterEngine {
         if levels.microphone != target.microphone {
             value.status = target.microphone ? "Switching to microphone…" : "Returning to music…"
         }
-        if !keyboard.display(levels, now: now) {
+        var visible = levels
+        if let start = previewStart {
+            let t = now - start
+            if t < 2.4 {
+                let count = min(10, max(0, Int(min(t, 2.4 - t) * 16)))
+                visible = StereoLevels(left: count, right: count, microphone: levels.microphone)
+                value.left = count
+                value.right = count
+                value.status = "Previewing sidelight colors…"
+            } else {
+                previewStart = nil
+            }
+        }
+        if !keyboard.display(visible, now: now) {
             nextTry = now + 1.5
             mic.stop()
             stopCapture()

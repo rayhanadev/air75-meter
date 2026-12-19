@@ -1,42 +1,36 @@
-# Air75 V3 hardware guide
+# Keyboard setup
 
-**Only the NuPhy Air75 V3 ANSI running the exact 2.0.2.8 application has been tested.** Independent LEDs require the [firmware patch](../firmware/sidelights.S). Installing Air75 Meter leaves the keyboard firmware unchanged. Both stock and patched keyboards report 2.0.2.8.
+Air75 Meter supports the **NuPhy Air75 V3 ANSI** with the **2.0.2.8** application. The meter needs a one-time wired firmware installation. After that, playback, microphone levels and theme changes use Bluetooth.
 
-On the test keyboard, all 6,500 blocks passed device verification. The tester saw music rise from the bottom and the microphone display fill from the top. See the [Bluetooth protocol](../firmware/PROTOCOL.md) for LED order and commands.
+> [!WARNING]
+> This is an experimental, unofficial modification. The wrong firmware or a disconnected cable can disable the keyboard. Confirm your model and physical layout before continuing. Do not use an Air75 V1 or V2, an ISO or JIS model, or a different firmware version.
 
-## Set up a patched keyboard
+## Before installing
 
-1. In wired mode, use Keylight to set **Side lights** to **Static** with RGB `[0, 0, 0]`. Keep brightness above zero. The test setup used 100%. Black prevents the background color from flashing between packets. Zero brightness also hides the meter.
-2. Switch to Bluetooth and turn off Caps Lock. Pairing and battery indicators can temporarily override the meter.
-3. To check the bars without using audio, pause Air75 Meter and run `swift checks/voice-test.swift` from the repository root. Both bars should fill downward twice, then upward. Resume the app afterward.
+1. Check the model and layout on the keyboard or its packaging. ANSI has a horizontal Enter key and a long left Shift. USB identification alone cannot establish the physical layout.
+2. Use [NuPhyIO](https://drive.nuphy.io/) to export a settings backup. Save any custom lighting profiles separately. The installer replaces the application firmware and does not back up your keymaps or macros.
+3. Close NuPhyIO, Keylight and other keyboard utilities. Connect only the target keyboard directly to your Mac with a USB data cable. Select wired mode and keep the Mac powered.
 
-## Reproduce and check the image
+## Install the meter
 
-Use macOS with LLVM supporting RISC-V, uv, Python 3.13 and Rust. The repository contains no NuPhy binaries. The commands below fetch the stock image and dependencies, then run offline checks without opening the keyboard. Start at the repository root.
+1. Open **Air75 Meter → Settings → Firmware** and select **Meter + themes**.
+2. Leave **Download from NuPhy** selected or choose the unmodified [2.0.2.8 ZIP](https://cdn.nuphy.io/image/2026/12/08/6a5d5d6ec8404eb99d687fc1b65043cd.zip) or the original `.bin` inside it.
+3. Click **Check keyboard**. The app checks the USB identity, firmware version and LED count, then verifies the image and applies the patch in memory. This step does not flash the keyboard. Stop if any check fails.
+4. Confirm your layout and backup, then choose **Install meter firmware**. Keep the same port, cable and mode until verification finishes and the keyboard restarts. Both the original and modified firmware report 2.0.2.8.
+5. Switch to Bluetooth, select your paired slot and turn off Caps Lock. Allow Input Monitoring and system audio access when prompted. Start playback and pick a palette in **Settings → Themes**. Use **Test colors** for a short preview even when playback is silent.
 
-```sh
-cd firmware
-curl --fail --location --output stock.zip \
-  https://cdn.nuphy.io/image/2026/12/08/6a5d5d6ec8404eb99d687fc1b65043cd.zip
-unzip -p stock.zip Air75V3_ANSI_v2.0.2.8_20261130.bin > new.bin
-uv run --python 3.13 check.py new.bin
-uv run --python 3.13 --with unicorn==2.1.4 validate.py new.bin
-uv run --python 3.13 --with unicorn==2.1.4 background.py
-cd ../usb
-cargo build --locked --bin airvoice
-./target/debug/airvoice
-```
+If you already have an earlier meter patch, install the current **Meter + themes** version once to enable color switching. Choosing a theme after that requires no USB connection or firmware writes.
 
-Stop if any check fails. The emulator validates startup, all 121 stereo pairs, all 11 microphone heights and indicator handling. Running `airvoice` without arguments checks the two image hashes and transfer packets. Keep the resulting executable local because it embeds both images.
+## Troubleshooting
 
-## USB preflight and recovery
+- **Bars stay dark.** Check that the meter is running, the Mac is playing through an unmuted output and the side brightness is above zero. Pairing and battery indicators can take priority. Quit and reopen the app after changing permissions.
+- **An old color flashes between frames.** In wired mode, set the side lights to Static with RGB `0, 0, 0` in [Keylight](https://github.com/AmoabaKelvin/keylight). Leave brightness above zero. Return to Bluetooth.
+- **The microphone stays active.** An app can hold the microphone open even when muted. Turn off **Follow microphone** in Meter settings to return to playback.
 
-**Flashing the wrong image or interrupting a write can disable the keyboard.** Export a settings backup, quit Air75 Meter and Keylight, close NuPhyIO and connect only the target keyboard directly by USB in wired mode. Keep power and USB connected throughout any update.
+## Remove the patch
 
-The [experimental updater](../usb/src/bin/airvoice.rs) is deliberately locked to the original test port at macOS USB location `0x01100000`. A matching location alone cannot establish compatibility. From `usb/`, run `./target/debug/airvoice --check-usb` for a non-flashing check of the device identity, port, version and 104 LEDs. Stop on any mismatch.
+On a working keyboard, repeat the wired steps with **NuPhy original** and choose **Restore NuPhy firmware**. That restores the original 2.0.2.8 application. Restore personal settings from your backup if needed.
 
-On the original test setup, `--install-voice-meter` writes the patched application and `--restore-stock` writes the original 2.0.2.8 application. Neither restores personal settings. The separate `--recover-stock-from-updater` path requires a keyboard already in updater mode and skips the normal firmware preflight. Recovery remains unverified on hardware.
+If the keyboard no longer starts normally, the app cannot run its USB checks. Use [NuPhyIO](https://drive.nuphy.io/) for an official restore if the board is recognized, or [contact NuPhy support](https://helpcenter.nuphy.com/). Do not force an image intended for another board.
 
-For an official restore, quit the meter and Keylight, connect in wired mode and use [NuPhyIO](https://drive.nuphy.io/) to install the official Air75 V3 ANSI firmware. Wait for the keyboard to restart. This replaces the meter patch. If NuPhyIO cannot recognize the keyboard, [contact NuPhy support](https://helpcenter.nuphy.com/?lang=en&variant=standard).
-
-Paul Annesley’s [kbvu firmware notes](https://github.com/pda/kbvu/blob/1665af784f96757b579cea54a6dd2f71ec090606/docs/firmware-patch.md) informed the USB protocol. The app adapts the kbvu audio tap under its [MIT license](../app/LICENSE-kbvu.txt).
+Developers can review the [patch and verification tools](../firmware/README.md).
