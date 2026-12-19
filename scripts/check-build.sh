@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+app="${1:?Pass an absolute output path ending in .app}"
+[[ "$app" == /*.app && ! -e "$app" ]] || { echo "Use a fresh absolute .app path" >&2; exit 1; }
+[[ "$(uname -m)" == arm64 ]]
+xcodebuild -version
+xcrun swiftc --version
+bash -n scripts/sign-release.sh
+plutil -lint app/Info.plist scripts/release.entitlements
+bash test.sh
+AIR75_SIGN_IDENTITY=- bash app/build.sh "$app"
+plist="$app/Contents/Info.plist"
+exe=$(plutil -extract CFBundleExecutable raw "$plist")
+bundle=$(plutil -extract CFBundleIdentifier raw app/Info.plist)
+[[ -n "$bundle" && "$bundle" == "$(plutil -extract CFBundleIdentifier raw "$plist")" ]]
+[[ "$(codesign -d --verbose=2 "$app" 2>&1 | sed -n 's/^Identifier=//p')" == "$bundle" ]]
+[[ "$(plutil -extract LSUIElement raw "$plist")" == true ]]
+[[ -n "$(plutil -extract NSAudioCaptureUsageDescription raw "$plist")" ]]
+[[ -n "$(plutil -extract NSMicrophoneUsageDescription raw "$plist")" ]]
+[[ -x "$app/Contents/MacOS/$exe" ]]
+xcrun lipo "$app/Contents/MacOS/$exe" -verify_arch arm64
+codesign --verify --deep --strict --verbose=2 "$app"

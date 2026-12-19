@@ -1,0 +1,93 @@
+import Foundation
+@main
+struct TestLevels {
+    static func main() {
+        var seen = Set<[UInt8]>()
+        for l in 0...10 {
+            for r in 0...10 {
+                let bytes = StereoLevels(left: l, right: r).reports
+                precondition(bytes.allSatisfy { $0 & 2 == 0 && $0 >= 32 })
+                let last = Int(bytes.last!)
+                let n = ((last >> 1) & ~1) + (last & 1) - 16
+                precondition(n >= 0 && n <= 110)
+                if bytes.count == 2 {
+                    precondition(bytes[0] == 253 && l == 10 && n == r && r < 10)
+                } else {
+                    precondition(n == 110 ? (l == 10 && r == 10) : (l == n / 11 && r == n % 11))
+                }
+                seen.insert(bytes)
+            }
+        }
+        precondition(seen.count == 121)
+        print("PASS all 121 stereo level pairs round-trip without setting Caps Lock")
+        for v in 0...10 {
+            let voice = StereoLevels(left:v, right:v, microphone:true)
+            precondition(voice.transition(from:nil) == [253, StereoLevels.pack(30+v)])
+            for t in 0...10 {
+                let next = StereoLevels(left:t,right:t,microphone:true)
+                precondition(next.transition(from:voice) == [StereoLevels.pack(30+t)])
+            }
+            for l in 0...10 { for r in 0...10 {
+                let music = StereoLevels(left:l,right:r)
+                precondition(music.transition(from:voice) == [32] + music.reports)
+            }}
+        }
+        print("PASS all 121 microphone transitions and 1331 exits to stereo")
+        let loud = OutputLevel(mute:false,scalar:1,decibels:0,maximum:0)
+        let soft = OutputLevel(mute:false,scalar:0.5,decibels:-31.75,maximum:0)
+        var tracking = MusicRange(), bright = Envelope(), dim = Envelope()
+        var hist = [Int](repeating:0,count:11)
+        for n in 0..<1152 {
+            // The test excerpt has only 3.8 dB of dynamic range.
+            let db = -15 + 1.3*sin(Double(n)*0.52) + 0.6*cos(Double(n)*0.2)
+            let v = UInt32(pow(10,db/20) * 1e6)
+            tracking.observe(v,elapsed:0.042)
+            let x = bright.update(v,elapsed:0.042,gain:0,output:loud,range:tracking)
+            let y = dim.update(v,elapsed:0.042,gain:0,output:soft,range:tracking)
+            precondition(y <= x && y < 10)
+            if n >= 240 { hist[x] += 1 }
+        }
+        print("Adaptive meter distribution by LED height",hist)
+        precondition(hist[10] > 0 && hist[10] < 190 && hist.filter({$0>0}).count >= 4)
+        precondition(bright.update(0,elapsed:1,gain:0,output:loud,range:tracking) == 0)
+        print("PASS dynamic range, stereo calibration, output attenuation and silence")
+        meter_simulate()
+        let x = meter_take()
+        precondition((x >> 32) > 710_000 && UInt32(truncatingIfNeeded:x) == 0 && meter_take() == 0)
+        var left = Envelope(), right = Envelope()
+        precondition(left.update(UInt32(truncatingIfNeeded:x),elapsed:0.04,gain:0) == 0)
+        precondition(right.update(UInt32(x >> 32),elapsed:0.04,gain:0) == 10)
+        var r = 10
+        for _ in 0..<16 {
+            let after = right.update(0,elapsed:0.042,gain:0)
+            precondition(r >= after)
+            r = after
+        }
+        precondition(r == 0 && right.update(10,elapsed:0.042,gain:12) == 0)
+        let off = OutputLevel(mute:true,scalar:1,decibels:0,maximum:0)
+        let zero = OutputLevel(mute:false,scalar:0,decibels:-63.5,maximum:0)
+        let half = OutputLevel(mute:false,scalar:0.5,decibels:-31.75,maximum:0)
+        let noGain = OutputLevel(mute:false,scalar:nil,decibels:nil,maximum:nil)
+        precondition(!noGain.muted && !noGain.available && noGain.db == 0)
+        precondition(right.update(1_000_000,elapsed:0.04,gain:0) == 10)
+        precondition(right.update(1_000_000,elapsed:0.04,gain:0,output:half) == 5)
+        precondition(right.update(1_000_000,elapsed:0.04,gain:12,output:off) == 0)
+        precondition(right.update(0,elapsed:0,gain:12) == 0)
+        precondition(right.update(1_000_000,elapsed:0.04,gain:0) == 10)
+        precondition(right.update(1_000_000,elapsed:0,gain:12,output:zero) == 0)
+        var last = 0
+        for step in 0...100 {
+            let v = Float(step)/100
+            let level = OutputLevel(mute:false,scalar:v,decibels:(v-1)*63.5,maximum:0)
+            let n = right.update(320_000,elapsed:0.042,gain:-6,output:level)
+            precondition(n >= last)
+            last = n
+        }
+        right = Envelope()
+        print("PASS mute, zero volume, fixed device, 101 calibrated volume positions")
+        var values = Set<Int>()
+        for db in -80...0 { values.insert(right.update(UInt32(1e6 * pow(10.0, Double(db)/20.0)), elapsed:0.042,gain:0)) }
+        precondition(values.count == 11)
+        print("PASS independent audio channels, silent reset, noise gate, decay and full range")
+    }
+}

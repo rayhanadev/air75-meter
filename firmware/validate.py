@@ -1,0 +1,303 @@
+"""Compare the exact voice image with stock firmware in the RV32IMC emulator."""
+
+if not __debug__:
+    raise SystemExit("Firmware validation requires assertions. Run without -O.")
+from check import *
+from unicorn import UC_HOOK_MEM_WRITE
+from unicorn.riscv_const import UC_RISCV_REG_TP as TP
+
+PIN = "b3f6723e3e1aba8e62b38f6d33448c8058fda4d3a52961008d880e64d292f663"
+firmware = read_file(Path(sys.argv[1]))
+ov = assemble()
+image = (
+    firmware[:HOOK]
+    + ov[HOOK : HOOK + 4]
+    + firmware[HOOK + 4 : 0x138EC]
+    + ov[0x138EC:0x138F0]
+    + firmware[0x138F0:]
+    + ov[END:]
+)
+assert len(image) == 363984 and hashlib.sha256(image).hexdigest() == PIN
+assert (len(image) - 1) // 4096 == (END - 1) // 4096 and len(image) % 4 == 0
+assert BASE + len(image) < 0x6C000 and (len(image) - END) == 692
+assert (
+    image[:HOOK] == firmware[:HOOK]
+    and image[HOOK + 4 : 0x138EC] == firmware[HOOK + 4 : 0x138EC]
+    and image[0x138F0:END] == firmware[0x138F0:]
+)
+assert image[HOOK : HOOK + 4] == bytes.fromhex("ef70a452")
+assert not any(
+    BASE + END <= addr < BASE + len(image)
+    for (addr,) in struct.iter_unpack("<I", firmware)
+)
+
+
+def boot(blob):
+    u = Uc(UC_ARCH_RISCV, UC_MODE_RISCV32)
+    u.mem_map(0x10000, 0x60000)
+    u.mem_map(RAM, 0x8000)
+    u.mem_write(BASE, blob)
+    u.mem_write(RAM, bytes([0xC9]) * 0x8000)
+    u.mem_protect(0x10000, 0x60000, UC_PROT_READ | UC_PROT_EXEC)
+    u.emu_start(BASE, BASE + 0x25BE, count=100000)
+    assert (
+        u.reg_read(PC) == BASE + 0x25BE
+        and u.reg_read(GP) == GLOBAL
+        and u.reg_read(SP) == RAM + 0x8000
+    )
+    assert (
+        u.mem_read(RAM, 0x2538) == blob[4:0x253C]
+        and u.mem_read(RAM + 0x2538, END - 0x5814C) == firmware[0x5814C:]
+    )
+    return bytes(u.mem_read(RAM, 0x8000))
+
+
+assert boot(image) == boot(firmware)
+print(
+    "PASS startup through initialization of stack, global pointer, RAM code, initialized globals and BSS. All RAM identical."
+)
+assert (
+    firmware[0x138EC:0x138F0].hex() == "6f90302f"
+    and image[0x138EC:0x138F0].hex() == "6f50e448"
+)
+print("PASS two four-byte edits, 692 bytes appended, no additional 4 KiB erase blocks.")
+gradient = [
+    (0, 95, 80),
+    (0, 103, 72),
+    (0, 110, 57),
+    (0, 112, 35),
+    (8, 116, 15),
+    (42, 116, 0),
+    (96, 94, 0),
+    (122, 62, 0),
+    (127, 25, 0),
+    (127, 0, 4),
+]
+
+
+def code(p):
+    assert 0 <= p <= 111
+    p += 16
+    return ((p & 126) << 1) | (p & 1)
+
+
+def pair(l, r):
+    if l == 10 and r < 10:
+        return [253, code(r)]
+    return [code(110 if l == 10 else l * 11 + r)]
+
+
+def expect(l, r, level, single=None):
+    return bytes(
+        round(c * min(level, 100) // 100)
+        if j == single or (10 - j % 10) <= (l if j < 10 else r)
+        else 0
+        for j in range(20)
+        for c in gradient[9 - j % 10]
+    )
+
+
+def voice(height, level):
+    # Physical indices 84 and 94 are at the top of the two bars.
+    strip = bytes(
+        c * min(level, 100) // 100 if j < height else 0
+        for j, rgb in enumerate(gradient)
+        for c in rgb
+    )
+    return strip * 2
+
+
+def frame(b, cmd):
+    for c in cmd:
+        previous = b.events
+        assert b.report(c) == 0
+        assert b.events == previous + 1
+        assert b.get(-0x371) == c
+        data = b.frame()
+        assert all(84 <= i[0] < 104 for i in b.writes)
+        assert data[:252] == keys
+    return data[252:]
+
+
+for cleanup in [0, 1]:
+    dut, keys = seeded_board(image, None, cleanup)
+    ref, _ = seeded_board(firmware, None, cleanup)
+    for b in [dut, ref]:
+        for j, r in enumerate((*PC_SAVE[:-2], TP)):
+            b.u.reg_write(r, 0x52AA89AF ^ (j * 0x901234))
+        b.floor = RAM + 0x8000
+
+        def watch(u, kind, address, size, val, b):
+            if RAM + 0x7700 <= address < RAM + 0x8000:
+                b.floor = min(b.floor, address)
+
+        b.u.hook_add(UC_HOOK_MEM_WRITE, watch, b)
+    for slot, mode, brightness in [
+        (1, 2, 26),
+        (2, 1, 60),
+        (3, 4, 100),
+        (1, 5, 0),
+        (1, 3, 125),
+        (1, 0, 30),
+    ]:
+        for b in (ref, dut):
+            b.put(-0x7C0, slot)
+            b.put(0x529, mode)
+            b.put(0x52A, brightness)
+        for l in range(11):
+            for r in range(11):
+                cmd = pair(l, r)
+                assert all(c > 31 and not c & 2 for c in cmd)
+                d = frame(dut, cmd)
+                assert d == expect(l, r, brightness), (slot, mode, l, r, cmd, d)
+                assert [x[0] for x in dut.writes[-20:]] == list(range(84, 104)), (
+                    l,
+                    r,
+                    mode,
+                    dut.writes,
+                )
+        for pixel in range(20):
+            assert frame(dut, [253, code(pixel + 10)]) == expect(
+                0, 0, brightness, pixel
+            )
+        # Enter from the ordinary state at any height. Exercise every transition
+        # with just one packet, including level 0, which stays in voice mode.
+        for h in range(11):
+            start = code(30 + h)
+            assert start & 2 == 0 and 0x5C <= start <= 0x70
+            assert frame(dut, [code(0), start]) == expect(
+                *divmod(30 + h, 11), brightness
+            )
+            assert frame(dut, [253, start]) == voice(h, brightness)
+            assert dut.get(-0x418) == 0x80
+            for next_h in range(11):
+                assert frame(dut, [code(30 + next_h)]) == voice(next_h, brightness)
+                assert dut.get(-0x418) == 0x80
+                assert [x[0] for x in dut.writes[-20:]] == list(range(84, 104))
+                assert frame(dut, [start]) == voice(h, brightness)
+            assert frame(dut, [code(0)]) == bytes(60) and dut.get(-0x418) == 0x20
+            assert frame(dut, [start]) == expect(*divmod(30 + h, 11), brightness)
+            # Back-to-back prefix writes, including recovery from a dropped payload.
+            for v in (253, 253, start):
+                assert dut.report(v) == 0
+            pixels = dut.frame()
+            assert pixels == keys + voice(h, brightness) and dut.get(-0x418) == 0x80
+            assert frame(dut, [253, code(10 + h)]) == expect(0, 0, brightness, h)
+        assert dut.report(0) == 0
+        assert dut.get(-0x418) == 0
+        dut.frame()
+    print(
+        "PASS top-down voice, 11 start heights and 121 direct transitions in each of six modes"
+    )
+    print(
+        "PASS all 121 stereo combinations and 20 single LED positions across six modes"
+    )
+    ref, keys = seeded_board(firmware, None, cleanup)
+    dut2, _ = seeded_board(image, None, cleanup)
+    for c in range(256):
+        a = frame(ref, [c])
+        b = frame(dut2, [c])
+        if (c < 32 and c not in COLORS) or c & 2:
+            assert a == b and dut2.get(-0x418) == c, c
+        if c >= 32 and not c & 2 and c != 253:
+            assert dut2.get(-0x418) == 0x20
+    print("PASS untagged commands and Caps Lock unchanged, all 256 byte values checked")
+    # Exercise all input bytes after stereo, prefix, extended and voice states.
+    # Prefix, per-pixel and stereo requests must continue to work after voice.
+    for state, setup in [
+        (0x20, [code(0), code(0)]),
+        (0x60, [253]),
+        (0x40, [253, code(2)]),
+        (0x80, [253, code(35)]),
+    ]:
+        for c in range(256):
+            for v in setup:
+                assert dut2.report(v) == 0
+            assert dut2.get(-0x418) == state
+            result = frame(dut2, [c])
+            if c < 32 or c & 2:
+                expected = c
+                if c in COLORS:
+                    _, lc, rc = COLORS[c]
+                    assert (
+                        result
+                        == bytes(x * 60 // 100 for x in lc) * 10
+                        + bytes(x * 60 // 100 for x in rc) * 10
+                    )
+                else:
+                    assert result == frame(ref, [c])
+            elif c == 253:
+                expected = 0x60
+            else:
+                n = ((c >> 1) & 126) + (c & 1) - 16
+                assert code(n) == c
+                if state in (0x60, 0x80) and 30 <= n <= 40:
+                    expected = 0x80
+                    assert result == voice(n - 30, 60)
+                elif state == 0x60:
+                    expected = 0x40
+                    if n < 10:
+                        assert result == expect(10, n, 60)
+                    elif n < 30:
+                        assert result == expect(0, 0, 60, n - 10)
+                    else:
+                        assert result == frame(ref, [c])
+                else:
+                    expected = 0x20
+                    assert result == expect(*divmod(120 if n == 110 else n, 11), 60)
+            assert dut2.get(-0x418) == expected, (state, c, expected, dut2.get(-0x418))
+    print(
+        "PASS all 256 input bytes from each decoder state, including Caps and preset exits"
+    )
+    for value in [BASE + 0x56D14, BASE + 0x56968, 0]:
+        for x in [ref, dut2]:
+            x.put(-0x658, word(value))
+        for c in [
+            0,
+            0x1D,
+            0x20,
+            0x80,
+            0xFD,
+            0xA1,
+            0xFD,
+            code(30),
+            code(35),
+            code(40),
+            0,
+        ]:
+            assert frame(ref, [c]) == frame(dut2, [c])
+    print(
+        "PASS non-Bluetooth fallback, renderer fixture peak stack depth",
+        RAM + 0x8000 - dut.floor,
+    )
+    assert RAM + 0x8000 - dut.floor <= 116
+    # Compare stock behavior with a voice code resident while an indicator takes priority.
+    # Under cleanup=0, clearing driver power triggers hardware writes outside this fixture.
+    guards = [
+        (-0x3FE, 0),
+        (-0x3EF, 1),
+        (-0x7C1, 0),
+        (-0x594, 1),
+        (-0x593, 1),
+        (-0x590, 1),
+        (-0x53C, 1),
+        (0x528, 0),
+        (-0x418, 0),
+    ]
+    if cleanup:
+        guards.append((-0x7D8, 0))
+    for addr, v in guards:
+        ref, keys = seeded_board(firmware, None, cleanup)
+        test, _ = seeded_board(image, None, cleanup)
+        for board in (test, ref):
+            assert board.report(253) == board.report(code(5 + 30)) == 0
+            if addr == -0x590:
+                board.put(-0x58C, word(board.time))
+            board.put(addr, v)
+        view = test.frame()
+        assert view == ref.frame() and view[:252] == keys and test.routes == ref.routes
+    print("PASS stock priority with voice active,", len(guards), "state checks")
+print("PASS exact voice image", PIN)
+destination = Path("voice.bin")
+if not destination.exists() or destination.read_bytes() != image:
+    destination.write_bytes(image)
