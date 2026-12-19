@@ -15,47 +15,68 @@ struct LiveKeyboard: View {
 
     var body: some View {
         Canvas { context, size in
-            let w = size.width / 19, h = size.height / 7.5
-            let dark = Color(red: 0.083, green: 0.097, blue: 0.115)
-            let body = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 13)
-            context.fill(body, with: .color(dark))
-            context.stroke(body, with: .color(.white.opacity(0.12)), lineWidth: 1)
+            // Draw in points at the popover's native size. The case spans 16
+            // key pitches plus its rim. Only the top row has physical strips.
+            context.scaleBy(x: size.width / 280, y: size.height / 111)
+            let panel = Path(roundedRect: CGRect(x: 0, y: 0, width: 280, height: 111), cornerRadius: 13)
+            context.fill(panel, with: .color(Color(red: 0.065, green: 0.078, blue: 0.095)))
+            let board = Path(roundedRect: CGRect(x: 39, y: 14.5, width: 202, height: 82), cornerRadius: 7)
+            context.fill(board, with: .color(Color(white: 0.18)))
+            context.stroke(board, with: .color(.white.opacity(0.26)), lineWidth: 1)
+            let pitch: CGFloat = 12
             for (row, widths) in Self.rows.enumerated() {
-                var x = 1.5 * w
+                var x: CGFloat = 44
                 for (i, width) in widths.enumerated() {
-                    let y = (CGFloat(row) + 0.75) * h
-                    let key = CGRect(x: x, y: y, width: width*w, height: h).insetBy(dx: 1.2, dy: 1.2)
-                    let accent = row == 0 && i == 0 || row == 3 && i == 12
-                    let cap = accent ? Color(red: 0.75, green: 0.8, blue: 0.83) :
-                        Color(white: (width > 1 || row == 0 || i == widths.count-1) ? 0.43 : 0.30)
-                    context.fill(Path(roundedRect: key, cornerRadius: 2.7), with: .color(cap))
-                    x += width*w
+                    let y = 19.5 + CGFloat(row) * pitch
+                    let rect = CGRect(x: x, y: y, width: width * pitch, height: pitch).insetBy(dx: 0.8, dy: 0.8)
+                    let cap: Color
+                    switch (row, i) {
+                    case (0, 0): cap = Color(red: 0.39, green: 0.82, blue: 0.71)
+                    case (0, 14): cap = Color(red: 0.98, green: 0.78, blue: 0.37)
+                    default:
+                        let modifier = row == 0 || i == widths.count - 1 || (row == 4 && i == 12)
+                            || (row == 5 ? width != 6.25 : width > 1)
+                        cap = modifier ? Color(red: 0.45, green: 0.48, blue: 0.52)
+                                       : Color(red: 0.71, green: 0.74, blue: 0.77)
+                    }
+                    let key = Path(roundedRect: rect, cornerRadius: 2.5)
+                    let face = Path(roundedRect: rect.insetBy(dx: 0.3, dy: 0.6).offsetBy(dx: 0, dy: -0.4),
+                                    cornerRadius: 2.3)
+                    context.fill(key, with: .color(cap.opacity(0.6)))
+                    context.fill(face, with: .color(cap))
+                    x += width * pitch
                 }
             }
-            let knob = CGRect(x: 16.5*w + 2, y: 0.75*h + 2, width: w - 4, height: h - 4)
+            let knob = CGRect(x: 225, y: 20.5, width: 10, height: 10)
             context.fill(Path(ellipseIn: knob), with: .color(Color(red: 0.98, green: 0.35, blue: 0.21)))
-            let step = (h*6 - 2)/10
+
+            // The callouts mirror each short strip at a readable size.
             let colors = theme.colors
             for side in 0...1 {
                 let level = side == 0 ? levels.left : levels.right
+                let stripX: CGFloat = side == 0 ? 41 : 237.5
+                let barX: CGFloat = side == 0 ? 11 : 257
+                let line = CGRect(x: side == 0 ? 26 : 241, y: 25, width: 13, height: 1)
+                context.fill(Path(line), with: .color(.white.opacity(0.42)))
                 for i in 0..<10 {
                     let index = levels.microphone ? i : 9 - i
-                    let x = (side == 0 ? 0.52 : 17.92) * w
-                    let r = CGRect(x: x, y: 0.75*h + 2 + CGFloat(i)*step, width: 0.56*w, height: step-1.5)
-                    let lamp = Path(roundedRect: r, cornerRadius: 1.5)
-                    let color = colors[index]
+                    let color = index < level ? colors[index] : Color(white: 0.24)
+                    let led = CGRect(x: stripX, y: 20.5 + CGFloat(i), width: 1.5, height: 1)
+                    context.fill(Path(led), with: .color(color))
+                    let rect = CGRect(x: barX, y: 15 + CGFloat(i) * 8.25, width: 12, height: 6.75)
+                    let lamp = Path(roundedRect: rect, cornerRadius: 1.75)
                     if index < level {
                         context.drawLayer { glow in
                             glow.addFilter(.shadow(color: color.opacity(0.45), radius: 3))
                             glow.fill(lamp, with: .color(color))
                         }
                     } else {
-                        context.fill(lamp, with: .color(.white.opacity(0.09)))
+                        context.fill(lamp, with: .color(.white.opacity(0.10)))
                     }
                 }
             }
         }
-        .aspectRatio(19 / 7.5, contentMode: .fit)
+        .aspectRatio(280 / 111, contentMode: .fit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(levels.microphone ? "Microphone" : "Stereo levels")
         .accessibilityValue("Left \(levels.left), right \(levels.right) out of 10")

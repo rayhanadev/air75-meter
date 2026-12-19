@@ -1,147 +1,280 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 300" width="1080" height="300" role="img">
-  <title>Air75 Meter uses the same two bars for stereo playback and voice</title>
-  <desc>Music rises on two independent bars. Voice descends equally on both sides.</desc>
-  <rect width="1080" height="300" rx="22" fill="#12171c"/>
-  <path d="M540 34v232" stroke="#323a42"/>
-  <defs>
-    <g id="keyboard">
-      <rect width="434" height="172" rx="17" fill="#232b32" stroke="#3f4b56" stroke-width="2"/>
-      <g transform="translate(33 16)">
-        <rect x="1" y="1" width="20" height="20" rx="4" fill="#70d6b9"/>
-        <rect x="24" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="47" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="70" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="93" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="116" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="139" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="162" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="185" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="208" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="231" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="254" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="277" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="300" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="323" y="1" width="20" height="20" rx="4" fill="#49545e"/>
-        <circle cx="356" cy="11" r="10" fill="#70d6b9"/>
-        <rect x="1" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="24" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="47" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="70" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="93" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="116" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="139" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="162" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="185" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="208" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="231" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="254" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="277" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="300" y="24" width="43" height="20" rx="4" fill="#74818c"/>
-        <rect x="346" y="24" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="1" y="47" width="31.5" height="20" rx="4" fill="#74818c"/>
-        <rect x="35.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="58.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="81.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="104.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="127.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="150.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="173.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="196.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="219.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="242.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="265.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="288.5" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="311.5" y="47" width="31.5" height="20" rx="4" fill="#74818c"/>
-        <rect x="346" y="47" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="1" y="70" width="37.25" height="20" rx="4" fill="#74818c"/>
-        <rect x="41.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="64.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="87.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="110.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="133.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="156.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="179.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="202.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="225.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="248.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="271.25" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="294.25" y="70" width="48.75" height="20" rx="4" fill="#70d6b9"/>
-        <rect x="346" y="70" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="1" y="93" width="48.75" height="20" rx="4" fill="#74818c"/>
-        <rect x="52.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="75.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="98.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="121.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="144.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="167.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="190.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="213.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="236.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="259.75" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="282.75" y="93" width="37.25" height="20" rx="4" fill="#74818c"/>
-        <rect x="323" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="346" y="93" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="1" y="116" width="25.75" height="20" rx="4" fill="#74818c"/>
-        <rect x="29.75" y="116" width="25.75" height="20" rx="4" fill="#74818c"/>
-        <rect x="58.5" y="116" width="25.75" height="20" rx="4" fill="#74818c"/>
-        <rect x="87.25" y="116" width="140.75" height="20" rx="4" fill="#74818c"/>
-        <rect x="231" y="116" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="254" y="116" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="277" y="116" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="300" y="116" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="323" y="116" width="20" height="20" rx="4" fill="#49545e"/>
-        <rect x="346" y="116" width="20" height="20" rx="4" fill="#49545e"/>
-      </g>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="454" viewBox="0 0 1120 454" role="img">
+<title>How Air75 Meter uses the two lights on a NuPhy Air75 V3</title>
+<desc>The two thin lights alongside the function keys are magnified at the left and right. Each light rises with its own playback channel. When the microphone is active, both lights fill from the top in unison.</desc>
+<defs>
+  <linearGradient id="canvas" x2="0" y2="1"><stop stop-color="#1b2027"/><stop offset="1" stop-color="#111418"/></linearGradient>
+  <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#626872"/><stop offset="1" stop-color="#363a41"/></linearGradient>
+  <linearGradient id="face" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="knob" cx=".40" cy=".26" r=".8"><stop stop-color="#ff895e"/><stop offset=".84" stop-color="#ff6036"/><stop offset="1" stop-color="#e94820"/></radialGradient>
+  <filter id="shadow" x="-20%" y="-30%" width="140%" height="175%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="bloom" x="-125%" y="-20%" width="350%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;text-anchor:middle}
+    .cap{fill:#242a33;font-size:16px;font-weight:650}
+    .dark{color:#555e6b;fill:#f0f2f7}
+    .light{color:#bec4ce}
+    .mint{color:#64d6b3}
+    .yellow{color:#f6c858}
+    .small{font-size:10.5px;letter-spacing:.15px}
+    .channel{fill:#bdc6d0;font-size:17px;font-weight:650;letter-spacing:2.3px}
+    .mode{fill:#eef1f6;font-size:24px;font-weight:600}
+    .voice{opacity:0}
+
+    @keyframes left {
+      0%,15%,25%,100%{transform:translateY(22px)}
+      1.25%,5%,37.5%,40%,45%{transform:translateY(66px)}
+      2.5%,6.25%,11.25%,17.5%,22.5%,27.5%,31.25%{transform:translateY(88px)}
+      3.75%,12.5%,18.75%,28.75%,32.5%,38.75%,41.25%,46.25%,98.75%{transform:translateY(110px)}
+      7.5%,13.75%,20%,23.75%,33.75%,42.5%,47.5%{transform:translateY(132px)}
+      8.75%,21.25%,43.75%,97.5%{transform:translateY(154px)}
+      10%,16.25%,26.25%,30%,36.25%{transform:translateY(44px)}
+      35%{transform:translateY(0px)}
+      48.75%{transform:translateY(176px)}
+      50%,96%{transform:translateY(220px)}
+    }
+    .left{transform:translateY(22px)}
+    @keyframes right {
+      0%,11.25%,17.5%,27.5%,31.25%,37.5%,43.75%,98.75%,100%{transform:translateY(110px)}
+      1.25%,8.75%,12.5%,18.75%,28.75%,32.5%,38.75%,46.25%{transform:translateY(132px)}
+      2.5%,13.75%,33.75%,47.5%,97.5%{transform:translateY(154px)}
+      3.75%{transform:translateY(176px)}
+      5%,21.25%,25%{transform:translateY(44px)}
+      6.25%,15%,22.5%,35%,41.25%{transform:translateY(66px)}
+      7.5%,10%,16.25%,23.75%,26.25%,30%,36.25%,42.5%,45%{transform:translateY(88px)}
+      20%,40%{transform:translateY(22px)}
+      48.75%{transform:translateY(198px)}
+      50%,96%{transform:translateY(220px)}
+    }
+    .right{transform:translateY(110px)}
+    @keyframes speech {
+      0%,50%,66.25%,67.5%,78.75%,80%,93.75%,100%{transform:translateY(220px)}
+      51.25%,57.5%,77.5%{transform:translateY(176px)}
+      52.5%,61.25%,71.25%,75%,88.75%{transform:translateY(88px)}
+      53.75%,60%,73.75%,82.5%,87.5%{transform:translateY(66px)}
+      55%,72.5%,83.75%,90%{transform:translateY(110px)}
+      56.25%,62.5%,68.75%,76.25%,81.25%,85%{transform:translateY(132px)}
+      58.75%,70%,86.25%{transform:translateY(44px)}
+      63.75%,91.25%{transform:translateY(154px)}
+      65%,92.5%{transform:translateY(198px)}
+    }
+    @keyframes music {0%,96%{opacity:1}50%{opacity:0}}
+    @keyframes voice {0%,96%{opacity:0}50%{opacity:1}}
+    @media (prefers-reduced-motion:no-preference) {
+      .music,.voice,.left,.right,.speech{animation:8s steps(1,end) infinite}
+      .music{animation-name:music}.voice{animation-name:voice}
+      .left{animation-name:left}.right{animation-name:right}.speech{animation-name:speech}
+    }
+  </style>
+  <g id="lights">
+    <rect x="0" y="200" rx="5" width="36" height="18" fill="#00bfa1"/>
+    <rect x="0" y="178" rx="5" width="36" height="18" fill="#00cf91"/>
+    <rect x="0" y="156" rx="5" width="36" height="18" fill="#00dd72"/>
+    <rect x="0" y="134" rx="5" width="36" height="18" fill="#00e146"/>
+    <rect x="0" y="112" rx="5" width="36" height="18" fill="#10e91e"/>
+    <rect x="0" y="90" rx="5" width="36" height="18" fill="#54e900"/>
+    <rect x="0" y="68" rx="5" width="36" height="18" fill="#c1bd00"/>
+    <rect x="0" y="46" rx="5" width="36" height="18" fill="#f57c00"/>
+    <rect x="0" y="24" rx="5" width="36" height="18" fill="#ff3200"/>
+    <rect x="0" y="2" rx="5" width="36" height="18" fill="#ff0008"/>
+  </g>
+  <g id="unlit" fill="#333a43">
+    <rect y="2" width="36" height="18" rx="5"/>
+    <rect y="24" width="36" height="18" rx="5"/>
+    <rect y="46" width="36" height="18" rx="5"/>
+    <rect y="68" width="36" height="18" rx="5"/>
+    <rect y="90" width="36" height="18" rx="5"/>
+    <rect y="112" width="36" height="18" rx="5"/>
+    <rect y="134" width="36" height="18" rx="5"/>
+    <rect y="156" width="36" height="18" rx="5"/>
+    <rect y="178" width="36" height="18" rx="5"/>
+    <rect y="200" width="36" height="18" rx="5"/>
+  </g>
+  <clipPath id="leftWindow"><rect class="left" width="36" height="220"/></clipPath>
+  <clipPath id="rightWindow"><rect class="right" width="36" height="220"/></clipPath>
+  <clipPath id="speechWindow"><rect class="speech" width="36" height="220"/></clipPath>
+  <g id="leftBar">
+    <use xlink:href="#unlit"/>
+    <g class="music"><use xlink:href="#lights" clip-path="url(#leftWindow)"/></g>
+    <g class="voice" transform="translate(0 220) scale(1 -1)"><use xlink:href="#lights" clip-path="url(#speechWindow)"/></g>
+  </g>
+  <g id="rightBar">
+    <use xlink:href="#unlit"/>
+    <g class="music"><use xlink:href="#lights" clip-path="url(#rightWindow)"/></g>
+    <g class="voice" transform="translate(0 220) scale(1 -1)"><use xlink:href="#lights" clip-path="url(#speechWindow)"/></g>
+  </g>
+  <g id="u48">
+    <rect x="1" y="2" rx="8" width="46" height="46" fill="#0d1014"/>
+    <rect x="1.5" y="1" rx="8" width="45" height="45" fill="currentColor"/>
+    <rect x="3.5" y="1.5" rx="7.5" width="41" height="41.5" fill="url(#face)" stroke="#fff" stroke-opacity=".12"/>
+    <path d="M7 44.5 H41" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+  </g>
+  <g id="u60">
+    <rect x="1" y="2" rx="8" width="58" height="46" fill="#0d1014"/>
+    <rect x="1.5" y="1" rx="8" width="57" height="45" fill="currentColor"/>
+    <rect x="3.5" y="1.5" rx="7.5" width="53" height="41.5" fill="url(#face)" stroke="#fff" stroke-opacity=".12"/>
+    <path d="M7 44.5 H53" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+  </g>
+  <g id="u72">
+    <rect x="1" y="2" rx="8" width="70" height="46" fill="#0d1014"/>
+    <rect x="1.5" y="1" rx="8" width="69" height="45" fill="currentColor"/>
+    <rect x="3.5" y="1.5" rx="7.5" width="65" height="41.5" fill="url(#face)" stroke="#fff" stroke-opacity=".12"/>
+    <path d="M7 44.5 H65" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+  </g>
+  <g id="u84">
+    <rect x="1" y="2" rx="8" width="82" height="46" fill="#0d1014"/>
+    <rect x="1.5" y="1" rx="8" width="81" height="45" fill="currentColor"/>
+    <rect x="3.5" y="1.5" rx="7.5" width="77" height="41.5" fill="url(#face)" stroke="#fff" stroke-opacity=".12"/>
+    <path d="M7 44.5 H77" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+  </g>
+  <g id="u96">
+    <rect x="1" y="2" rx="8" width="94" height="46" fill="#0d1014"/>
+    <rect x="1.5" y="1" rx="8" width="93" height="45" fill="currentColor"/>
+    <rect x="3.5" y="1.5" rx="7.5" width="89" height="41.5" fill="url(#face)" stroke="#fff" stroke-opacity=".12"/>
+    <path d="M7 44.5 H89" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+  </g>
+  <g id="u108">
+    <rect x="1" y="2" rx="8" width="106" height="46" fill="#0d1014"/>
+    <rect x="1.5" y="1" rx="8" width="105" height="45" fill="currentColor"/>
+    <rect x="3.5" y="1.5" rx="7.5" width="101" height="41.5" fill="url(#face)" stroke="#fff" stroke-opacity=".12"/>
+    <path d="M7 44.5 H101" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+  </g>
+  <g id="u300">
+    <rect x="1" y="2" rx="8" width="298" height="46" fill="#0d1014"/>
+    <rect x="1.5" y="1" rx="8" width="297" height="45" fill="currentColor"/>
+    <rect x="3.5" y="1.5" rx="7.5" width="293" height="41.5" fill="url(#face)" stroke="#fff" stroke-opacity=".12"/>
+    <path d="M7 44.5 H293" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+  </g>
+</defs>
+<rect width="1120" height="454" rx="24" fill="url(#canvas)"/>
+<rect x="156" y="51" width="808" height="326" rx="24" fill="#06080a" filter="url(#shadow)"/>
+<rect x="156" y="40" width="808" height="326" rx="22" fill="#24282e"/>
+<rect x="156" y="36" width="808" height="326" rx="22" fill="url(#rim)" stroke="#747a82" stroke-width="1.6"/>
+<rect x="174.5" y="53.5" width="771" height="291" rx="10" fill="#1a1d23"/>
+<g class="cap" transform="translate(176 55)">
+  <g transform="translate(0 0)">
+    <g class="mint" transform="translate(0 0)"><use xlink:href="#u48"/><circle cx="24" cy="22" r="9" fill="none" stroke="#243035" stroke-width="1.5"/></g>
+    <g class="dark" transform="translate(48 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F1</text></g>
+    <g class="dark" transform="translate(96 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F2</text></g>
+    <g class="dark" transform="translate(144 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F3</text></g>
+    <g class="dark" transform="translate(192 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F4</text></g>
+    <g class="dark" transform="translate(240 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F5</text></g>
+    <g class="dark" transform="translate(288 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F6</text></g>
+    <g class="dark" transform="translate(336 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F7</text></g>
+    <g class="dark" transform="translate(384 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F8</text></g>
+    <g class="dark" transform="translate(432 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F9</text></g>
+    <g class="dark" transform="translate(480 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F10</text></g>
+    <g class="dark" transform="translate(528 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F11</text></g>
+    <g class="dark" transform="translate(576 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">F12</text></g>
+    <g class="dark" transform="translate(624 0)"><use xlink:href="#u48"/><path d="M13 20v-6h6m10 0h6v6m0 5v6h-6m-10 0h-6v-6M18 19h12v7H18Z" stroke="#e9eef5" stroke-width="1.7" fill="none"/></g>
+    <g class="yellow" transform="translate(672 0)"><use xlink:href="#u48"/><circle cx="24" cy="22" r="9" fill="none" stroke="#243035" stroke-width="1.5"/></g>
+    <g transform="translate(744 24)"><circle r="23" fill="#15171a"/><circle r="20.5" cy="1" fill="#ae3f24" stroke="#dd4c21" stroke-width="1.5" stroke-dasharray="1 2"/><circle r="19" cy="-1" fill="url(#knob)" stroke="#ff9264"/><circle r="15.5" cy="-1" fill="none" stroke="#f75126"/></g>
+  </g>
+  <g transform="translate(0 48)">
+    <g class="light" transform="translate(0 0)"><use xlink:href="#u48"/><text x="24" y="28">`</text></g>
+    <g class="light" transform="translate(48 0)"><use xlink:href="#u48"/><text x="24" y="28">1</text></g>
+    <g class="light" transform="translate(96 0)"><use xlink:href="#u48"/><text x="24" y="28">2</text></g>
+    <g class="light" transform="translate(144 0)"><use xlink:href="#u48"/><text x="24" y="28">3</text></g>
+    <g class="light" transform="translate(192 0)"><use xlink:href="#u48"/><text x="24" y="28">4</text></g>
+    <g class="light" transform="translate(240 0)"><use xlink:href="#u48"/><text x="24" y="28">5</text></g>
+    <g class="light" transform="translate(288 0)"><use xlink:href="#u48"/><text x="24" y="28">6</text></g>
+    <g class="light" transform="translate(336 0)"><use xlink:href="#u48"/><text x="24" y="28">7</text></g>
+    <g class="light" transform="translate(384 0)"><use xlink:href="#u48"/><text x="24" y="28">8</text></g>
+    <g class="light" transform="translate(432 0)"><use xlink:href="#u48"/><text x="24" y="28">9</text></g>
+    <g class="light" transform="translate(480 0)"><use xlink:href="#u48"/><text x="24" y="28">0</text></g>
+    <g class="light" transform="translate(528 0)"><use xlink:href="#u48"/><text x="24" y="28">-</text></g>
+    <g class="light" transform="translate(576 0)"><use xlink:href="#u48"/><text x="24" y="28">=</text></g>
+    <g class="dark" transform="translate(624 0)"><use xlink:href="#u96"/><text x="48" y="26" class="small">BACKSPACE</text></g>
+    <g class="dark" transform="translate(720 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">PGUP</text></g>
+  </g>
+  <g transform="translate(0 96)">
+    <g class="dark" transform="translate(0 0)"><use xlink:href="#u72"/><text x="36" y="26" class="small">TAB</text></g>
+    <g class="light" transform="translate(72 0)"><use xlink:href="#u48"/><text x="24" y="28">Q</text></g>
+    <g class="light" transform="translate(120 0)"><use xlink:href="#u48"/><text x="24" y="28">W</text></g>
+    <g class="light" transform="translate(168 0)"><use xlink:href="#u48"/><text x="24" y="28">E</text></g>
+    <g class="light" transform="translate(216 0)"><use xlink:href="#u48"/><text x="24" y="28">R</text></g>
+    <g class="light" transform="translate(264 0)"><use xlink:href="#u48"/><text x="24" y="28">T</text></g>
+    <g class="light" transform="translate(312 0)"><use xlink:href="#u48"/><text x="24" y="28">Y</text></g>
+    <g class="light" transform="translate(360 0)"><use xlink:href="#u48"/><text x="24" y="28">U</text></g>
+    <g class="light" transform="translate(408 0)"><use xlink:href="#u48"/><text x="24" y="28">I</text></g>
+    <g class="light" transform="translate(456 0)"><use xlink:href="#u48"/><text x="24" y="28">O</text></g>
+    <g class="light" transform="translate(504 0)"><use xlink:href="#u48"/><text x="24" y="28">P</text></g>
+    <g class="light" transform="translate(552 0)"><use xlink:href="#u48"/><text x="24" y="28">[</text></g>
+    <g class="light" transform="translate(600 0)"><use xlink:href="#u48"/><text x="24" y="28">]</text></g>
+    <g class="dark" transform="translate(648 0)"><use xlink:href="#u72"/><text x="36" y="28">\</text></g>
+    <g class="dark" transform="translate(720 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">PGDN</text></g>
+  </g>
+  <g transform="translate(0 144)">
+    <g class="dark" transform="translate(0 0)"><use xlink:href="#u84"/><text x="42" y="26" class="small">CAPS</text></g>
+    <g class="light" transform="translate(84 0)"><use xlink:href="#u48"/><text x="24" y="28">A</text></g>
+    <g class="light" transform="translate(132 0)"><use xlink:href="#u48"/><text x="24" y="28">S</text></g>
+    <g class="light" transform="translate(180 0)"><use xlink:href="#u48"/><text x="24" y="28">D</text></g>
+    <g class="light" transform="translate(228 0)"><use xlink:href="#u48"/><text x="24" y="28">F</text></g>
+    <g class="light" transform="translate(276 0)"><use xlink:href="#u48"/><text x="24" y="28">G</text></g>
+    <g class="light" transform="translate(324 0)"><use xlink:href="#u48"/><text x="24" y="28">H</text></g>
+    <g class="light" transform="translate(372 0)"><use xlink:href="#u48"/><text x="24" y="28">J</text></g>
+    <g class="light" transform="translate(420 0)"><use xlink:href="#u48"/><text x="24" y="28">K</text></g>
+    <g class="light" transform="translate(468 0)"><use xlink:href="#u48"/><text x="24" y="28">L</text></g>
+    <g class="light" transform="translate(516 0)"><use xlink:href="#u48"/><text x="24" y="28">;</text></g>
+    <g class="light" transform="translate(564 0)"><use xlink:href="#u48"/><text x="24" y="28">&#x27;</text></g>
+    <g class="dark" transform="translate(612 0)"><use xlink:href="#u108"/><text x="54" y="26" class="small">ENTER</text></g>
+    <g class="dark" transform="translate(720 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">HOME</text></g>
+  </g>
+  <g transform="translate(0 192)">
+    <g class="dark" transform="translate(0 0)"><use xlink:href="#u108"/><text x="54" y="26" class="small">SHIFT</text></g>
+    <g class="light" transform="translate(108 0)"><use xlink:href="#u48"/><text x="24" y="28">Z</text></g>
+    <g class="light" transform="translate(156 0)"><use xlink:href="#u48"/><text x="24" y="28">X</text></g>
+    <g class="light" transform="translate(204 0)"><use xlink:href="#u48"/><text x="24" y="28">C</text></g>
+    <g class="light" transform="translate(252 0)"><use xlink:href="#u48"/><text x="24" y="28">V</text></g>
+    <g class="light" transform="translate(300 0)"><use xlink:href="#u48"/><text x="24" y="28">B</text></g>
+    <g class="light" transform="translate(348 0)"><use xlink:href="#u48"/><text x="24" y="28">N</text></g>
+    <g class="light" transform="translate(396 0)"><use xlink:href="#u48"/><text x="24" y="28">M</text></g>
+    <g class="light" transform="translate(444 0)"><use xlink:href="#u48"/><text x="24" y="28">,</text></g>
+    <g class="light" transform="translate(492 0)"><use xlink:href="#u48"/><text x="24" y="28">.</text></g>
+    <g class="light" transform="translate(540 0)"><use xlink:href="#u48"/><text x="24" y="28">/</text></g>
+    <g class="dark" transform="translate(588 0)"><use xlink:href="#u84"/><text x="42" y="26" class="small">SHIFT</text></g>
+    <g class="dark" transform="translate(672 0)"><use xlink:href="#u48"/><text x="24" y="28">↑</text></g>
+    <g class="dark" transform="translate(720 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">END</text></g>
+  </g>
+  <g transform="translate(0 240)">
+    <g class="dark" transform="translate(0 0)"><use xlink:href="#u60"/><text x="30" y="26" class="small">CTRL</text></g>
+    <g class="dark" transform="translate(60 0)"><use xlink:href="#u60"/><text x="30" y="26" class="small">OPT</text></g>
+    <g class="dark" transform="translate(120 0)"><use xlink:href="#u60"/><text x="30" y="26" class="small">CMD</text></g>
+    <g class="light" transform="translate(180 0)"><use xlink:href="#u300"/></g>
+    <g class="dark" transform="translate(480 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">CMD</text></g>
+    <g class="dark" transform="translate(528 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">FN</text></g>
+    <g class="dark" transform="translate(576 0)"><use xlink:href="#u48"/><text x="24" y="26" class="small">CTRL</text></g>
+    <g class="dark" transform="translate(624 0)"><use xlink:href="#u48"/><text x="24" y="28">←</text></g>
+    <g class="dark" transform="translate(672 0)"><use xlink:href="#u48"/><text x="24" y="28">↓</text></g>
+    <g class="dark" transform="translate(720 0)"><use xlink:href="#u48"/><text x="24" y="28">→</text></g>
+  </g>
+</g>
+<text class="channel" x="68" y="77">LEFT</text>
+<path d="M97 103L122 79H158.5" fill="none" stroke="#919aa8" stroke-width="1.6"/>
+<rect x="162.0" y="57" width="7" height="44" rx="3.5" fill="#171b1f"/>
+<use xlink:href="#leftBar" transform="translate(163.4 59) scale(.117 .182)"/>
+<g transform="translate(50 94)">
+  <use xlink:href="#leftBar" filter="url(#bloom)" opacity=".38"/>
+  <use xlink:href="#leftBar"/>
+</g>
+<text class="channel" x="1052" y="77">RIGHT</text>
+<path d="M1023 103L998 79H961.5" fill="none" stroke="#919aa8" stroke-width="1.6"/>
+<rect x="951.0" y="57" width="7" height="44" rx="3.5" fill="#171b1f"/>
+<use xlink:href="#rightBar" transform="translate(952.4 59) scale(.117 .182)"/>
+<g transform="translate(1034 94)">
+  <use xlink:href="#rightBar" filter="url(#bloom)" opacity=".38"/>
+  <use xlink:href="#rightBar"/>
+</g>
+<g class="mode">
+  <g class="music">
+    <path d="M446 406v5m6-12v19m6-24v29m6-21v13m6-16v19" stroke="#45daa4" stroke-width="3.5" stroke-linecap="round"/>
+    <text x="582" y="417">Stereo playback</text>
+  </g>
+  <g class="voice">
+    <g fill="none" stroke="#45daa4" stroke-width="2.8" stroke-linecap="round">
+      <rect x="476" y="394" width="11" height="18" rx="5.5"/>
+      <path d="M471 406a10.5 10.5 0 0 0 21 0m-10.5 11v5m-5 0h10"/>
     </g>
-  </defs>
-  <g transform="translate(53 0)" font-family="system-ui, sans-serif" text-anchor="middle">
-    <text x="217" y="42" fill="#f4f7fa" font-size="23" font-weight="600">Stereo playback</text>
-    <use xlink:href="#keyboard" y="64"/>
-    <rect x="12" y="81" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="12" y="95" width="12" height="11" rx="2.5" fill="#ff612c"/>
-    <rect x="12" y="109" width="12" height="11" rx="2.5" fill="#ff9924"/>
-    <rect x="12" y="123" width="12" height="11" rx="2.5" fill="#e3de36"/>
-    <rect x="12" y="137" width="12" height="11" rx="2.5" fill="#8ee02c"/>
-    <rect x="12" y="151" width="12" height="11" rx="2.5" fill="#42dc3e"/>
-    <rect x="12" y="165" width="12" height="11" rx="2.5" fill="#15dc58"/>
-    <rect x="12" y="179" width="12" height="11" rx="2.5" fill="#14dd79"/>
-    <rect x="12" y="193" width="12" height="11" rx="2.5" fill="#16dc9f"/>
-    <rect x="12" y="207" width="12" height="11" rx="2.5" fill="#12d8b9"/>
-    <rect x="410" y="81" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="410" y="95" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="410" y="109" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="410" y="123" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="410" y="137" width="12" height="11" rx="2.5" fill="#8ee02c"/>
-    <rect x="410" y="151" width="12" height="11" rx="2.5" fill="#42dc3e"/>
-    <rect x="410" y="165" width="12" height="11" rx="2.5" fill="#15dc58"/>
-    <rect x="410" y="179" width="12" height="11" rx="2.5" fill="#14dd79"/>
-    <rect x="410" y="193" width="12" height="11" rx="2.5" fill="#16dc9f"/>
-    <rect x="410" y="207" width="12" height="11" rx="2.5" fill="#12d8b9"/>
-    <text x="217" y="272" fill="#b9c4cb" font-size="17">Left and right rise independently</text>
+    <text x="580" y="417">Microphone</text>
   </g>
-  <g transform="translate(593 0)" font-family="system-ui, sans-serif" text-anchor="middle">
-    <text x="217" y="42" fill="#f4f7fa" font-size="23" font-weight="600">Microphone</text>
-    <use xlink:href="#keyboard" y="64"/>
-    <rect x="12" y="81" width="12" height="11" rx="2.5" fill="#12d8b9"/>
-    <rect x="12" y="95" width="12" height="11" rx="2.5" fill="#16dc9f"/>
-    <rect x="12" y="109" width="12" height="11" rx="2.5" fill="#14dd79"/>
-    <rect x="12" y="123" width="12" height="11" rx="2.5" fill="#15dc58"/>
-    <rect x="12" y="137" width="12" height="11" rx="2.5" fill="#42dc3e"/>
-    <rect x="12" y="151" width="12" height="11" rx="2.5" fill="#8ee02c"/>
-    <rect x="12" y="165" width="12" height="11" rx="2.5" fill="#e3de36"/>
-    <rect x="12" y="179" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="12" y="193" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="12" y="207" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="410" y="81" width="12" height="11" rx="2.5" fill="#12d8b9"/>
-    <rect x="410" y="95" width="12" height="11" rx="2.5" fill="#16dc9f"/>
-    <rect x="410" y="109" width="12" height="11" rx="2.5" fill="#14dd79"/>
-    <rect x="410" y="123" width="12" height="11" rx="2.5" fill="#15dc58"/>
-    <rect x="410" y="137" width="12" height="11" rx="2.5" fill="#42dc3e"/>
-    <rect x="410" y="151" width="12" height="11" rx="2.5" fill="#8ee02c"/>
-    <rect x="410" y="165" width="12" height="11" rx="2.5" fill="#e3de36"/>
-    <rect x="410" y="179" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="410" y="193" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <rect x="410" y="207" width="12" height="11" rx="2.5" fill="#34414a"/>
-    <text x="217" y="272" fill="#b9c4cb" font-size="17">Both sides descend together</text>
-  </g>
+</g>
 </svg>
