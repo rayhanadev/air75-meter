@@ -139,7 +139,7 @@ final class MeterEngine {
             value.right = voice.level
             value.microphone = true
             value.active = voice.level > 0
-            value.status = "Microphone  ·  Both bars fill from the top."
+            value.status = voice.status
             send(value, now:now)
             return
         }

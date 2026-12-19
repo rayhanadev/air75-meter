@@ -9,6 +9,25 @@ struct MicReading {
     var status = ""
 }
 
+// Apps can open a specific input without changing the Mac's default. Only
+// consider devices reported by an active client other than this meter.
+struct MicActivity {
+    private var inputs = Set<AudioDeviceID>()
+
+    mutating func include(pid: pid_t, inputs devices: [AudioDeviceID]) {
+        guard pid > 0, pid != getpid() else { return }
+        inputs.formUnion(devices)
+    }
+
+    func select(keeping existing: AudioDeviceID?, defaultInput: AudioDeviceID,
+                usable: (AudioDeviceID) -> Bool) -> AudioDeviceID? {
+        let active = inputs.filter(usable)
+        if let existing, active.contains(existing) { return existing }
+        if active.contains(defaultInput) { return defaultInput }
+        return active.min()
+    }
+}
+
 // The only data read from the input queue is its built-in level meter.
 // Buffers are returned directly to Core Audio, without touching the samples.
 private func recycleMic(_ context: UnsafeMutableRawPointer?, _ queue: AudioQueueRef,
@@ -76,20 +95,24 @@ private enum MicHAL {
         return false
     }
 
-    // DeviceIsRunningSomewhere alone would be kept true by our own meter.
-    static func someoneElseIsUsing(_ device: AudioDeviceID) -> Bool {
-        guard device != 0, current == device,
-              scalar(device, kAudioDevicePropertyDeviceIsRunningSomewhere, UInt32(0)) == 1 else {
-            return false
-        }
-        let ownPID = getpid()
+    static func activeInput(keeping existing: AudioDeviceID?) -> AudioDeviceID? {
+        var activity = MicActivity()
         for process in ids(system, kAudioHardwarePropertyProcessObjectList) {
             guard scalar(process, kAudioProcessPropertyIsRunningInput, UInt32(0)) == 1,
-                  let pid = scalar(process, kAudioProcessPropertyPID, pid_t(0)),
-                  pid > 0, pid != ownPID else { continue }
-            if ids(process, kAudioProcessPropertyDevices, scope: input).contains(device) { return true }
+                  let pid = scalar(process, kAudioProcessPropertyPID, pid_t(0)) else { continue }
+            activity.include(pid: pid, inputs: ids(process, kAudioProcessPropertyDevices, scope: input))
         }
-        return false
+        return activity.select(keeping: existing, defaultInput: current) { device in
+            isPhysical(device) &&
+            scalar(device, kAudioDevicePropertyDeviceIsAlive, UInt32(0)) == 1 &&
+            scalar(device, kAudioDevicePropertyDeviceIsRunningSomewhere, UInt32(0)) == 1 &&
+            !ids(device, kAudioDevicePropertyStreams, scope: input).isEmpty && !muted(device)
+        }
+    }
+
+    static func name(_ id: AudioDeviceID) -> String? {
+        let value = scalar(id, kAudioObjectPropertyName, Optional<Unmanaged<CFString>>.none) ?? nil
+        return value?.takeRetainedValue() as String?
     }
 }
 
@@ -124,7 +147,7 @@ private final class InputLevels {
                   let buffer = slot, AudioQueueEnqueueBuffer(q,buffer,0,nil) == noErr else { return nil }
         }
         // Recheck immediately before starting, including after a permission dialog.
-        guard MicHAL.someoneElseIsUsing(id), !MicHAL.muted(id),
+        guard MicHAL.activeInput(keeping: id) == id,
               AudioQueueStart(q, nil) == noErr else { return nil }
         started = true
         device = id
@@ -175,24 +198,26 @@ final class MicMeter {
 
     func update(enabled: Bool, now: Double) -> MicReading {
         guard enabled else { stop(); return MicReading() }
-        if let capture = stream, MicHAL.current != capture.device || MicHAL.muted(capture.device) {
+        if let capture = stream, MicHAL.muted(capture.device) {
             stop()
         }
         if now >= nextScan {
-            let id = MicHAL.current
-            guard MicHAL.isPhysical(id), MicHAL.someoneElseIsUsing(id), !MicHAL.muted(id) else {
-                stop()
-                nextScan = now + 0.30
+            let id = MicHAL.activeInput(keeping: stream?.device)
+            if stream != nil && stream?.device != id { stop() }
+            nextScan = now + 0.12
+            guard let id else {
+                nextTry = 0
+                message = "Mic idle"
                 return MicReading(status: message)
             }
-            nextScan = now + 0.12
             switch AVCaptureDevice.authorizationStatus(for: .audio) {
             case .authorized:
                 if stream == nil, now >= nextTry {
                     nextTry = now + 1.2
                     stream = InputLevels(id)
                     readAfter = now + 0.06
-                    message = stream == nil ? "Mic unavailable" : "Mic active"
+                    message = stream == nil ? "Mic unavailable" :
+                        MicHAL.name(id).map { "Mic active · \($0)" } ?? "Mic active"
                 }
             case .notDetermined:
                 if !asked {

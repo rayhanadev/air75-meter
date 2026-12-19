@@ -136,7 +136,7 @@ private struct MeterSettings: View {
             }
             Section("Microphone") {
                 Toggle("Follow microphone", isOn: $controller.followMic)
-                Text("While another app uses your microphone, both bars follow your voice from the top down.")
+                Text("Both bars follow the microphone another app is using, even if it differs from your Mac’s default input.")
                     .font(.callout).foregroundStyle(.secondary)
                 Gain(title: "Mic sensitivity", value: $controller.micGain)
                     .disabled(!controller.followMic)

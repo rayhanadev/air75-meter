@@ -25,6 +25,7 @@ If you already have an earlier meter patch, install the current **Meter + themes
 
 - **Bars stay dark.** Check that the meter is running, the Mac is playing through an unmuted output and the side brightness is above zero. Pairing and battery indicators can take priority. Quit and reopen the app after changing permissions.
 - **An old color flashes between frames.** In wired mode, set the side lights to Static with RGB `0, 0, 0` in [Keylight](https://github.com/AmoabaKelvin/keylight). Leave brightness above zero. Return to Bluetooth.
+- **The app says “Mic idle.”** Turn on **Settings → Meter → Follow microphone**, then start a call or dictate a sentence. Check **System Settings → Privacy & Security → Microphone** if access is blocked. In v1.3.2 and earlier, the app using the microphone must use the Mac’s default input. Starting with v1.3.3, Air75 Meter follows the physical microphone that app uses and shows its name in Meter settings.
 - **The microphone stays active.** An app can hold the microphone open even when muted. Turn off **Follow microphone** in Meter settings to return to playback.
 
 ## Remove the patch

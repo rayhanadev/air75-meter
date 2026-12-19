@@ -28,7 +28,7 @@ Playback uses a short, frequency-weighted RMS measurement and the selected outpu
 
 Muting playback or setting volume to zero stops the audio response immediately. Each bar falls from its current height to zero in under half a second. Unmute or raise the volume from zero and the bars ease back to live levels in about 0.2 seconds, just as they do when the microphone turns off. If you unmute early, each bar starts from its current height.
 
-Follow microphone watches whether another process is using the default physical input. If enabled, it reads input levels during that session. An app’s internal mute button can leave its input open. Disable Follow microphone to keep stereo playback on screen.
+**Follow microphone** uses the physical input another app has opened. For example, a dictation app can use the built-in microphone while your headset remains the default. If several inputs are active, the meter keeps the one it’s following. When starting, it prefers the default if it’s in use. It returns to playback when the last supported input closes. An app’s internal mute button can leave its input open.
 
 ## Privacy and credits
 
